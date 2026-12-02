@@ -36,18 +36,15 @@ describe('proxy', () => {
   });
 
   it('refreshes on the server when only the refresh cookie is left', async () => {
+    let receivedBody: unknown = null;
     server.use(
-      http.post(
-        REFRESH_URL,
-        () =>
-          new HttpResponse(null, {
-            status: 204,
-            headers: [
-              ['set-cookie', 'access_token=a-2; Path=/; HttpOnly'],
-              ['set-cookie', 'refresh_token=r-2; Path=/; HttpOnly'],
-            ],
-          }),
-      ),
+      http.post(REFRESH_URL, async ({ request }) => {
+        receivedBody = await request.json();
+        return HttpResponse.json({
+          success: true,
+          data: { accessToken: 'a-2', refreshToken: 'r-2' },
+        });
+      }),
     );
     const response = await proxy(
       makeRequest('/products/new', { cookies: { refresh_token: 'r-1' } }),
@@ -55,7 +52,12 @@ describe('proxy', () => {
     expect({
       location: getLocation(response),
       setCookies: response.headers.getSetCookie().map((cookie) => cookie.split(';')[0]),
-    }).toEqual({ location: null, setCookies: ['access_token=a-2', 'refresh_token=r-2'] });
+      receivedBody,
+    }).toEqual({
+      location: null,
+      setCookies: ['access_token=a-2', 'refresh_token=r-2'],
+      receivedBody: { refreshToken: 'r-1' },
+    });
   });
 
   it('sends the user to login when the refresh token is rejected', async () => {
@@ -64,6 +66,7 @@ describe('proxy', () => {
       makeRequest('/products/new', { cookies: { refresh_token: 'revoked' } }),
     );
     expect(getLocation(response)).toContain('/login?next=');
+    expect(response.headers.getSetCookie().join(';')).toContain('Max-Age=0');
   });
 
   it('sends a signed-in user away from the login page', async () => {

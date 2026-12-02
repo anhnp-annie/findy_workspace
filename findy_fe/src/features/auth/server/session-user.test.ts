@@ -7,22 +7,27 @@ import { server } from '@/test-utils/msw';
 
 import { getSessionUser } from './session-user';
 
-const mockCookieHeader = jest.fn<string, []>();
+const mockAccessToken = jest.fn<string | undefined, []>();
 jest.mock('next/headers', () => ({
-  cookies: async () => ({ toString: () => mockCookieHeader() }),
+  cookies: async () => ({
+    get: (name: string) => {
+      const value = name === 'access_token' ? mockAccessToken() : undefined;
+      return value ? { name, value } : undefined;
+    },
+  }),
 }));
 jest.mock('@/i18n/server', () => ({ getLocale: async () => 'en' }));
 jest.mock('@/lib/logger', () => ({ logger: { error: jest.fn() } }));
 
-const user = { id: 'demo-user', name: 'Demo User', email: 'demo@example.com', roles: ['user'] };
+const user = { id: 'demo-user', name: 'Demo User', email: 'demo@example.com', role: 'USER' };
 
 describe('getSessionUser', () => {
-  it('asks the backend /auth/me with the visitor cookies', async () => {
-    mockCookieHeader.mockReturnValue('access_token=a-1');
+  it('asks the backend /auth/me with the access token as a Bearer header', async () => {
+    mockAccessToken.mockReturnValue('a-1');
     server.use(
-      http.get(`${process.env.API_URL}/auth/me`, ({ cookies }) =>
-        cookies.access_token === 'a-1'
-          ? HttpResponse.json(user)
+      http.get(`${process.env.API_URL}/auth/me`, ({ request }) =>
+        request.headers.get('authorization') === 'Bearer a-1'
+          ? HttpResponse.json({ success: true, data: user })
           : HttpResponse.json({}, { status: 401 }),
       ),
     );
@@ -30,7 +35,7 @@ describe('getSessionUser', () => {
   });
 
   it('returns null when the backend says 401', async () => {
-    mockCookieHeader.mockReturnValue('');
+    mockAccessToken.mockReturnValue(undefined);
     server.use(
       http.get(`${process.env.API_URL}/auth/me`, () => HttpResponse.json({}, { status: 401 })),
     );
@@ -38,7 +43,7 @@ describe('getSessionUser', () => {
   });
 
   it('fails closed (no user) when the backend is unreachable', async () => {
-    mockCookieHeader.mockReturnValue('access_token=a-1');
+    mockAccessToken.mockReturnValue('a-1');
     server.use(http.get(`${process.env.API_URL}/auth/me`, () => HttpResponse.error()));
     await expect(getSessionUser()).resolves.toBeNull();
   });

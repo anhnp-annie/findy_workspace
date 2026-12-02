@@ -4,8 +4,8 @@ import type { Page } from '@playwright/test';
 
 /**
  * Specs that need a running backend (real login, product data) only run when a test account
- * is configured: set E2E_USER_EMAIL and E2E_USER_PASSWORD (and point API_URL /
- * NEXT_PUBLIC_API_URL at that backend).
+ * is configured: set E2E_USER_EMAIL and E2E_USER_PASSWORD (and point API_URL at that
+ * backend).
  */
 export const hasBackend = Boolean(process.env.E2E_USER_EMAIL && process.env.E2E_USER_PASSWORD);
 export const NEEDS_BACKEND = 'needs a running backend: set E2E_USER_EMAIL / E2E_USER_PASSWORD';

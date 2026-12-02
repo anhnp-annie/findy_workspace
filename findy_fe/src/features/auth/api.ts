@@ -1,13 +1,13 @@
-import { apiClient } from '@/lib';
+import { bffClient } from '@/lib';
 
-import { AUTH_ENDPOINTS } from './config';
+import { BFF_AUTH_ENDPOINTS } from './config';
 
 import type { TLoginInput } from './schemas';
 import type { ILoginResponse } from './types';
 
-/** Browser → backend. The backend answers with Set-Cookie (httpOnly access/refresh tokens). */
+/** Browser → this app's Route Handler, which logs in at the backend and sets httpOnly cookies. */
 export const login = async (input: TLoginInput): Promise<ILoginResponse> =>
-  apiClient(AUTH_ENDPOINTS.login, { method: 'POST', body: JSON.stringify(input) });
+  bffClient(BFF_AUTH_ENDPOINTS.login, { method: 'POST', body: JSON.stringify(input) });
 
 export const logout = async (): Promise<void> =>
-  apiClient(AUTH_ENDPOINTS.logout, { method: 'POST', body: '{}' });
+  bffClient(BFF_AUTH_ENDPOINTS.logout, { method: 'POST', body: '{}' });

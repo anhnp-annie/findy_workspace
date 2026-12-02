@@ -5,7 +5,6 @@ import type { Config } from 'jest';
 // Test-only env (a fake backend host served by MSW). Set before next/jest loads
 // next.config.ts (which validates env); Jest workers inherit it.
 process.env.API_URL ??= 'http://backend.test';
-process.env.NEXT_PUBLIC_API_URL ??= 'http://backend.test';
 
 const createJestConfig = nextJest({ dir: './' });
 

@@ -2,7 +2,7 @@ import { http, HttpResponse } from 'msw';
 
 import { server } from '@/test-utils/msw';
 
-import { apiClient } from './api-client';
+import { apiClient, bffClient } from './api-client';
 import { ApiError } from './http';
 
 describe('apiClient', () => {
@@ -29,7 +29,7 @@ describe('apiClient', () => {
           ? HttpResponse.json({}, { status: 401 })
           : HttpResponse.json({ ok: true });
       }),
-      http.post('*/auth/refresh', () => new HttpResponse(null, { status: 204 })),
+      http.post('*/api/auth/refresh', () => new HttpResponse(null, { status: 204 })),
     );
     await expect(apiClient('/me-data')).resolves.toEqual({ ok: true });
   });
@@ -37,7 +37,7 @@ describe('apiClient', () => {
   it('surfaces 401 when the refresh fails', async () => {
     server.use(
       http.get('*/me-data', () => HttpResponse.json({}, { status: 401 })),
-      http.post('*/auth/refresh', () => HttpResponse.json({}, { status: 401 })),
+      http.post('*/api/auth/refresh', () => HttpResponse.json({}, { status: 401 })),
     );
     await expect(apiClient('/me-data')).rejects.toMatchObject({ status: 401 });
   });
@@ -49,7 +49,7 @@ describe('apiClient', () => {
       http.get('*/me-data', () =>
         isRefreshed ? HttpResponse.json({ ok: true }) : HttpResponse.json({}, { status: 401 }),
       ),
-      http.post('*/auth/refresh', () => {
+      http.post('*/api/auth/refresh', () => {
         refreshCalls += 1;
         isRefreshed = true;
         return new HttpResponse(null, { status: 204 });
@@ -62,15 +62,26 @@ describe('apiClient', () => {
   it('does not try to refresh when the login itself returns 401', async () => {
     const refresh = jest.fn();
     server.use(
-      http.post('*/auth/login', () => HttpResponse.json({}, { status: 401 })),
-      http.post('*/auth/refresh', () => {
+      http.post('*/api/auth/login', () => HttpResponse.json({}, { status: 401 })),
+      http.post('*/api/auth/refresh', () => {
         refresh();
         return new HttpResponse(null, { status: 204 });
       }),
     );
-    await expect(apiClient('/auth/login', { method: 'POST', body: '{}' })).rejects.toMatchObject({
+    await expect(
+      bffClient('/api/auth/login', { method: 'POST', body: '{}' }),
+    ).rejects.toMatchObject({
       status: 401,
     });
     expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it('calls the backend through the same-origin pass-through and unwraps the envelope', async () => {
+    server.use(
+      http.get('*/api/backend/things', () =>
+        HttpResponse.json({ success: true, data: [{ id: 1 }] }),
+      ),
+    );
+    await expect(apiClient('/things')).resolves.toEqual([{ id: 1 }]);
   });
 });

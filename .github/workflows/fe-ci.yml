@@ -22,9 +22,8 @@ defaults:
 
 env:
   # No backend in CI yet: backend-dependent e2e specs are skipped (see e2e/helpers.ts).
-  # Add API_URL / NEXT_PUBLIC_API_URL of a test backend plus E2E_USER_EMAIL / E2E_USER_PASSWORD secrets to enable them.
-  API_URL: http://localhost:4000
-  NEXT_PUBLIC_API_URL: http://localhost:4000
+  # Add API_URL of a test backend plus E2E_USER_EMAIL / E2E_USER_PASSWORD secrets to enable them.
+  API_URL: http://localhost:4000/api/v1
 
 jobs:
   quality:

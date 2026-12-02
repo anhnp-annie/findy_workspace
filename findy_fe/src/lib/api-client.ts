@@ -1,22 +1,15 @@
-import { env } from '@/env';
-import { AUTH_ENDPOINTS } from '@/features/auth/config';
+import { BACKEND_PROXY_PATH, BFF_AUTH_ENDPOINTS } from '@/features/auth/config';
 
 import { readResponse, withJsonHeaders } from './http';
 
-const AUTH_PATHS: readonly string[] = Object.values(AUTH_ENDPOINTS);
-
-const send = async (path: string, init?: RequestInit): Promise<Response> =>
-  fetch(`${env.NEXT_PUBLIC_API_URL}${path}`, {
-    ...init,
-    headers: withJsonHeaders(init),
-    credentials: 'include',
-  });
+const send = async (url: string, init?: RequestInit): Promise<Response> =>
+  fetch(url, { ...init, headers: withJsonHeaders(init), credentials: 'same-origin' });
 
 let refreshInFlight: Promise<boolean> | null = null;
 
-/** One refresh at a time: concurrent 401s wait for the same rotation. */
+/** One refresh at a time: refresh tokens are single-use, so concurrent 401s share one rotation. */
 const refreshSession = async (): Promise<boolean> => {
-  refreshInFlight ??= send(AUTH_ENDPOINTS.refresh, { method: 'POST', body: '{}' })
+  refreshInFlight ??= send(BFF_AUTH_ENDPOINTS.refresh, { method: 'POST', body: '{}' })
     .then((response) => response.ok)
     .catch(() => false)
     .finally(() => {
@@ -25,16 +18,21 @@ const refreshSession = async (): Promise<boolean> => {
   return refreshInFlight;
 };
 
+/** Browser → this app's own Route Handlers (login, logout). No refresh-and-retry. */
+export const bffClient = async <TResponse>(url: string, init?: RequestInit): Promise<TResponse> =>
+  readResponse<TResponse>(await send(url, init));
+
 /**
- * Browser → backend client. On 401 it refreshes the session once and retries,
- * so an expired access token is invisible to callers.
+ * Browser → backend, through the same-origin pass-through (`/api/backend/*`), which adds the
+ * `Authorization: Bearer` header from the httpOnly cookie. On 401 it refreshes the session
+ * once and retries, so an expired access token is invisible to callers.
  */
 export const apiClient = async <TResponse>(
   path: string,
   init?: RequestInit,
 ): Promise<TResponse> => {
-  let response = await send(path, init);
-  const canRefresh = response.status === 401 && !AUTH_PATHS.includes(path);
-  if (canRefresh && (await refreshSession())) response = await send(path, init);
+  const url = `${BACKEND_PROXY_PATH}${path}`;
+  let response = await send(url, init);
+  if (response.status === 401 && (await refreshSession())) response = await send(url, init);
   return readResponse<TResponse>(response);
 };

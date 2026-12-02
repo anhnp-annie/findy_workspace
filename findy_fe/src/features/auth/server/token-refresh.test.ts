@@ -10,33 +10,36 @@ import { refreshTokens } from './token-refresh';
 const REFRESH_URL = `${process.env.API_URL}/auth/refresh`;
 
 describe('refreshTokens', () => {
-  it('forwards the refresh cookie and returns the new Set-Cookie headers', async () => {
+  it('sends the refresh token in the body and returns the rotated pair', async () => {
     server.use(
-      http.post(REFRESH_URL, ({ cookies }) =>
-        cookies.refresh_token === 'r-1'
-          ? new HttpResponse(null, {
-              status: 204,
-              headers: [
-                ['set-cookie', 'access_token=new-a; Path=/; HttpOnly'],
-                ['set-cookie', 'refresh_token=new-r; Path=/; HttpOnly'],
-              ],
+      http.post(REFRESH_URL, async ({ request }) => {
+        const body = (await request.json()) as { refreshToken?: string };
+        return body.refreshToken === 'r-1'
+          ? HttpResponse.json({
+              success: true,
+              data: { accessToken: 'new-a', refreshToken: 'new-r' },
             })
-          : HttpResponse.json({}, { status: 401 }),
-      ),
+          : HttpResponse.json({}, { status: 401 });
+      }),
     );
     await expect(refreshTokens('r-1')).resolves.toEqual({
-      isRefreshed: true,
-      setCookies: ['access_token=new-a; Path=/; HttpOnly', 'refresh_token=new-r; Path=/; HttpOnly'],
+      accessToken: 'new-a',
+      refreshToken: 'new-r',
     });
   });
 
-  it('reports a rejected refresh token', async () => {
+  it('returns null for a rejected refresh token', async () => {
     server.use(http.post(REFRESH_URL, () => HttpResponse.json({}, { status: 401 })));
-    await expect(refreshTokens('revoked')).resolves.toMatchObject({ isRefreshed: false });
+    await expect(refreshTokens('revoked')).resolves.toBeNull();
   });
 
-  it('reports failure when the backend is unreachable', async () => {
+  it('returns null for an unexpected response shape', async () => {
+    server.use(http.post(REFRESH_URL, () => HttpResponse.json({ success: true, data: {} })));
+    await expect(refreshTokens('r-1')).resolves.toBeNull();
+  });
+
+  it('returns null when the backend is unreachable', async () => {
     server.use(http.post(REFRESH_URL, () => HttpResponse.error()));
-    await expect(refreshTokens('r-1')).resolves.toEqual({ isRefreshed: false, setCookies: [] });
+    await expect(refreshTokens('r-1')).resolves.toBeNull();
   });
 });

@@ -7,7 +7,7 @@ Next.js 16 (App Router, Cache Components) · TypeScript strict · Tailwind CSS 4
 ```bash
 nvm use                # Node 24+
 npm install
-cp .env.example .env.local   # point NEXT_PUBLIC_API_URL / API_URL at your backend
+cp .env.example .env.local   # point API_URL at your backend (incl. /api/v1)
 npm run dev            # http://localhost:3000 → redirects to /<locale>
 ```
 
@@ -54,23 +54,21 @@ scripts/                        # check-i18n.mjs
 
 Full conventions: [.claude/rules/nextjs.md](.claude/rules/nextjs.md).
 
-## Auth (backend-issued JWT in httpOnly cookies)
+## Auth (backend Bearer JWT, kept in httpOnly cookies by this app)
 
-The backend owns login and tokens; the browser calls it **directly** with `credentials: 'include'`. This app never signs or verifies tokens itself.
+The backend speaks `Authorization: Bearer <access token>` and returns tokens in the JSON body. Only the **Next server** talks to it; the browser calls this app's own `/api/*` routes, so tokens never reach client JS.
 
-| Step              | What happens                                                                                                                                                                             |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Login             | Browser `POST {NEXT_PUBLIC_API_URL}/auth/login` → backend sets `access_token` + `refresh_token` as **httpOnly** cookies on a domain shared with this app                                 |
-| API calls         | Browser sends the cookies automatically. `apiClient` refreshes once on 401 (single-flight) and retries                                                                                   |
-| Page requests     | `proxy.ts` checks **cookie presence** only. No `access_token` but a `refresh_token` → server-side refresh, new cookies forwarded. Guests on `PROTECTED_PATHS` → `/<locale>/login?next=…` |
-| Server Components | `getSessionUser()` calls `GET /auth/me` forwarding the cookies — the authoritative check (fails closed if the backend is down); `<AuthGuard>` protects UI                                |
-| Logout            | `POST /auth/logout` → backend revokes the refresh token and clears the cookies                                                                                                           |
+| Step              | What happens                                                                                                                                                                                                     |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Login             | Browser `POST /api/auth/login` → Route Handler calls backend `POST {API_URL}/auth/login`, stores `accessToken` / `refreshToken` in **httpOnly** cookies (Max-Age = token lifetime), returns `{ user }`           |
+| API calls         | Browser → `/api/backend/*` (`apiClient`) → Route Handler adds `Authorization: Bearer` from the cookie. On 401 `apiClient` calls `POST /api/auth/refresh` once (single-flight) and retries                        |
+| Page requests     | `proxy.ts` checks **cookie presence** only. No `access_token` but a `refresh_token` → server-side refresh (`{ refreshToken }` in the body), both cookies replaced. Guests on `PROTECTED_PATHS` → `/login?next=…` |
+| Server Components | `getSessionUser()` calls `GET /auth/me` with the Bearer token — the authoritative check (fails closed if the backend is down); `<AuthGuard>` protects UI                                                         |
+| Logout            | `POST /api/auth/logout` → backend revokes the refresh token (best effort), cookies are cleared                                                                                                                   |
 
-Backend contract (`features/auth/config.ts`): `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout`, `GET /auth/me`. The backend must:
+Backend contract (`features/auth/config.ts`, paths relative to `API_URL`, e.g. `http://localhost:4000/api/v1`): `POST /auth/login`, `POST /auth/refresh` (body `{ refreshToken }`), `POST /auth/logout`, `GET /auth/me`. Successful responses are `{ success: true, data }`; `readResponse` unwraps them. No CORS setup is needed (the browser never calls the backend).
 
-- set the access cookie's `Max-Age` to the token lifetime (proxy treats a missing access cookie as expired);
-- allow CORS with credentials for this app's origin;
-- accept only JSON on cookie-authenticated mutations (CSRF guard) and verify the token on every call.
+CSRF: cookies are `SameSite=Lax` and every mutating `/api/*` route accepts only `application/json`. `/api/backend/*` does not expose the backend's `/auth/*` (except `GET /auth/me`).
 
 Protect a page: add its path (without locale) to `PROTECTED_PATHS` and wrap its content in `<Suspense><AuthGuard>…</AuthGuard></Suspense>`.
 
@@ -94,14 +92,16 @@ shadcn/ui (`base-nova` style, Base UI primitives) lives in `src/components/ui/`.
 1. Copy the shape of `src/features/product/`.
 2. Add routes under `src/app/<feature>/` (no locale segment).
 3. Add a namespace to `LIST_NS_I18N` and a JSON file per locale in `src/i18n/locales/`, then run `npm run i18n:check`.
-4. Client fetchers go in `api.ts` (`apiClient`, browser → backend); Server Component reads go in `server/` (`serverApiClient`, forwards cookies).
+4. Client fetchers go in `api.ts` (`apiClient`, browser → `/api/backend` → backend); Server Component reads go in `server/` (`serverApiClient`, sends the Bearer token).
 
 ## Docker
 
 ```bash
 docker build -t findy_fe .
-docker run -p 3000:3000 -e API_URL=https://api.example.com -e NEXT_PUBLIC_API_URL=https://api.example.com findy_fe
+docker run -p 3000:3000 -e API_URL=https://api.example.com/api/v1 findy_fe
 ```
+
+Compose lives at the monorepo root (`docker-compose.yml`): `docker compose --profile app up --build` runs Postgres, Redis, Mailpit, the backend and this app (`API_URL=http://be:4000/api/v1`).
 
 The image uses `output: 'standalone'` (enabled by `BUILD_STANDALONE=true` in the Dockerfile) and exposes `/api/health` for health checks.
 

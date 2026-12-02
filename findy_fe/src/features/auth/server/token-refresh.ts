@@ -1,27 +1,27 @@
 import 'server-only';
 
 import { env } from '@/env';
+import { readResponse, withJsonHeaders } from '@/lib/http';
 
-import { AUTH_ENDPOINTS, REFRESH_TOKEN_COOKIE } from '../config';
+import { AUTH_ENDPOINTS } from '../config';
+import { tokenPairSchema } from '../schemas';
 
-export interface IRefreshResult {
-  isRefreshed: boolean;
-  setCookies: string[];
-}
+import type { ITokenPair } from '../types';
 
-/** Server-side refresh (used by proxy.ts): returns the backend's Set-Cookie headers to forward. */
-export const refreshTokens = async (refreshToken: string): Promise<IRefreshResult> => {
+/**
+ * Server-side refresh (proxy.ts and the refresh Route Handler). The backend rotates the
+ * refresh token, so the returned pair must replace both cookies. `null` = rejected or unreachable.
+ */
+export const refreshTokens = async (refreshToken: string): Promise<ITokenPair | null> => {
   try {
     const response = await fetch(`${env.API_URL}${AUTH_ENDPOINTS.refresh}`, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        cookie: `${REFRESH_TOKEN_COOKIE}=${refreshToken}`,
-      },
-      body: '{}',
+      headers: withJsonHeaders(),
+      body: JSON.stringify({ refreshToken }),
     });
-    return { isRefreshed: response.ok, setCookies: response.headers.getSetCookie() };
+    const parsed = tokenPairSchema.safeParse(await readResponse<unknown>(response));
+    return parsed.success ? parsed.data : null;
   } catch {
-    return { isRefreshed: false, setCookies: [] };
+    return null;
   }
 };

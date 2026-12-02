@@ -14,7 +14,8 @@ import type { IAuthUser } from '../types';
 /**
  * Who is signed in, according to the backend (GET /auth/me), once per request.
  * This is the authoritative check — proxy.ts only looks at cookie presence.
- * Fails closed: 401 or an unreachable backend both mean "no user".
+ * Sends the access cookie as a Bearer token. Fails closed: 401 or an unreachable backend both
+ * mean "no user".
  */
 export const getSessionUser = cache(async (): Promise<IAuthUser | null> => {
   try {

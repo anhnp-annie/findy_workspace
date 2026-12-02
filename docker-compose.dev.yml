@@ -1,11 +1,10 @@
 # Dev environment on a GCP VM: pulls the `dev` images, runs its own Postgres/Redis/Mailpit.
-# Files next to this one on the VM: .env (IMAGE_PREFIX, POSTGRES_PASSWORD), .env.dev.be, .env.dev.fe
-#   IMAGE_PREFIX=asia-southeast1-docker.pkg.dev/<PROJECT_ID>/findy/
-#   POSTGRES_PASSWORD=<same password as in DATABASE_URL of .env.dev.be>
+# Only one env file is needed on the VM, next to this file: `.env` (read by Compose):
+#   IMAGE_PREFIX=asia-southeast1-docker.pkg.dev/<PROJECT_ID>/findy/     (ends with "/")
+#   POSTGRES_PASSWORD=<letters and digits only>
+#   JWT_ACCESS_SECRET=<>= 32 chars>     JWT_REFRESH_SECRET=<>= 32 chars, different>
+#   optional: IMAGE_TAG (default dev), MAIL_FROM, LOG_LEVEL, NEXT_PUBLIC_APP_URL
 #   docker compose -f docker-compose.dev.yml pull && docker compose -f docker-compose.dev.yml up -d
-# .env.dev.be: PORT=4000, DATABASE_URL=postgresql://findy:<password>@postgres:5432/findy?schema=public,
-#   REDIS_URL=redis://redis:6379/0, MAIL_HOST=mailpit, MAIL_PORT=1025, JWT_*_SECRET (>= 32 chars, unique to dev)
-# .env.dev.fe: API_URL=http://be:4000/api/v1
 services:
   postgres:
     image: postgres:17-alpine
@@ -40,7 +39,16 @@ services:
   be:
     image: ${IMAGE_PREFIX:?set IMAGE_PREFIX}findy_be:${IMAGE_TAG:-dev}
     restart: always
-    env_file: .env.dev.be
+    environment:
+      PORT: 4000
+      DATABASE_URL: postgresql://findy:${POSTGRES_PASSWORD}@postgres:5432/findy?schema=public
+      REDIS_URL: redis://redis:6379/0
+      MAIL_HOST: mailpit
+      MAIL_PORT: 1025
+      MAIL_FROM: ${MAIL_FROM:-Findy <no-reply@findy.local>}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?set JWT_ACCESS_SECRET in .env}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?set JWT_REFRESH_SECRET in .env}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
     depends_on:
       postgres:
         condition: service_healthy
@@ -52,7 +60,10 @@ services:
   fe:
     image: ${IMAGE_PREFIX:?set IMAGE_PREFIX}findy_fe:${IMAGE_TAG:-dev}
     restart: always
-    env_file: .env.dev.fe
+    environment:
+      API_URL: http://be:4000/api/v1
+      NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-http://localhost:3000}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
     depends_on:
       - be
     ports:

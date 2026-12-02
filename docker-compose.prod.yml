@@ -1,12 +1,12 @@
 # Production on a GCP VM: same layout as docker-compose.dev.yml (pulls images, runs its own Postgres/Redis).
-# Files next to this one on the VM: .env (IMAGE_PREFIX, POSTGRES_PASSWORD), .env.prod.be, .env.prod.fe
-#   IMAGE_PREFIX=asia-southeast1-docker.pkg.dev/<PROJECT_ID>/findy/
-#   POSTGRES_PASSWORD=<same password as in DATABASE_URL of .env.prod.be>
+# Only one env file is needed on the VM, next to this file: `.env` (read by Compose):
+#   IMAGE_PREFIX=asia-southeast1-docker.pkg.dev/<PROJECT_ID>/findy/     (ends with "/")
+#   POSTGRES_PASSWORD=<letters and digits only>
+#   JWT_ACCESS_SECRET=<>= 32 chars>     JWT_REFRESH_SECRET=<>= 32 chars, different>
+#   MAIL_HOST=<smtp host>  MAIL_USER / MAIL_PASS / MAIL_PORT (587) / MAIL_SECURE / MAIL_FROM
+#   NEXT_PUBLIC_APP_URL=https://<domain>     optional: IMAGE_TAG (default latest), LOG_LEVEL
 #   docker compose -f docker-compose.prod.yml pull && docker compose -f docker-compose.prod.yml up -d
-# .env.prod.be: PORT=4000, DATABASE_URL=postgresql://findy:<password>@postgres:5432/findy?schema=public,
-#   REDIS_URL=redis://redis:6379/0, real SMTP (MAIL_HOST/PORT/SECURE/USER/PASS/FROM), JWT_*_SECRET (>= 32 chars, unique to prod)
-# .env.prod.fe: API_URL=http://be:4000/api/v1
-# No Mailpit here: production sends real mail through the SMTP set in .env.prod.be.
+# No Mailpit here: production sends real mail through the SMTP set in .env.
 services:
   postgres:
     image: postgres:17-alpine
@@ -35,7 +35,19 @@ services:
   be:
     image: ${IMAGE_PREFIX:?set IMAGE_PREFIX}findy_be:${IMAGE_TAG:-latest}
     restart: always
-    env_file: .env.prod.be
+    environment:
+      PORT: 4000
+      DATABASE_URL: postgresql://findy:${POSTGRES_PASSWORD}@postgres:5432/findy?schema=public
+      REDIS_URL: redis://redis:6379/0
+      MAIL_HOST: ${MAIL_HOST:?set MAIL_HOST in .env}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_SECURE: ${MAIL_SECURE:-false}
+      MAIL_USER: ${MAIL_USER:-}
+      MAIL_PASS: ${MAIL_PASS:-}
+      MAIL_FROM: ${MAIL_FROM:-Findy <no-reply@findy.local>}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?set JWT_ACCESS_SECRET in .env}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?set JWT_REFRESH_SECRET in .env}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
     depends_on:
       postgres:
         condition: service_healthy
@@ -47,7 +59,10 @@ services:
   fe:
     image: ${IMAGE_PREFIX:?set IMAGE_PREFIX}findy_fe:${IMAGE_TAG:-latest}
     restart: always
-    env_file: .env.prod.fe
+    environment:
+      API_URL: http://be:4000/api/v1
+      NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-http://localhost:3000}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
     depends_on:
       - be
     ports:

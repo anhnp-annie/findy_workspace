@@ -1,0 +1,12 @@
+# workspace-local tooling (Claude / harness / playwright)
+/.claude/
+/harness.db
+/chrome-profile/
+/.playwright-cli/
+
+# deps & build
+node_modules
+.DS_Store
+.idea
+.vscode
+*.log

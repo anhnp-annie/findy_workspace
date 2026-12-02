@@ -12,7 +12,8 @@ FROM base AS builder
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 # Env is validated at runtime (docker run -e ...), not baked into the image.
-ENV BUILD_STANDALONE=true SKIP_ENV_VALIDATION=true
+# Validation is skipped here, so zod defaults don't apply: LOG_LEVEL is needed by the logger at build.
+ENV BUILD_STANDALONE=true SKIP_ENV_VALIDATION=true LOG_LEVEL=info
 RUN npm run build
 
 FROM base AS runner

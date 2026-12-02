@@ -1,0 +1,57 @@
+# Production on a GCP VM: same layout as docker-compose.dev.yml (pulls images, runs its own Postgres/Redis).
+# Files next to this one on the VM: .env (IMAGE_PREFIX, POSTGRES_PASSWORD), .env.prod.be, .env.prod.fe
+#   IMAGE_PREFIX=asia-southeast1-docker.pkg.dev/<PROJECT_ID>/findy/
+#   POSTGRES_PASSWORD=<same password as in DATABASE_URL of .env.prod.be>
+#   docker compose -f docker-compose.prod.yml pull && docker compose -f docker-compose.prod.yml up -d
+# .env.prod.be: PORT=4000, DATABASE_URL=postgresql://findy:<password>@postgres:5432/findy?schema=public,
+#   REDIS_URL=redis://redis:6379/0, real SMTP (MAIL_HOST/PORT/SECURE/USER/PASS/FROM), JWT_*_SECRET (>= 32 chars, unique to prod)
+# .env.prod.fe: API_URL=http://be:4000/api/v1
+# No Mailpit here: production sends real mail through the SMTP set in .env.prod.be.
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: always
+    environment:
+      POSTGRES_USER: findy
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: findy
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U findy']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: always
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  be:
+    image: ${IMAGE_PREFIX:?set IMAGE_PREFIX}findy_be:${IMAGE_TAG:-latest}
+    restart: always
+    env_file: .env.prod.be
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    ports:
+      - '127.0.0.1:4000:4000'
+
+  fe:
+    image: ${IMAGE_PREFIX:?set IMAGE_PREFIX}findy_fe:${IMAGE_TAG:-latest}
+    restart: always
+    env_file: .env.prod.fe
+    depends_on:
+      - be
+    ports:
+      - '127.0.0.1:3000:3000'
+
+volumes:
+  pgdata:

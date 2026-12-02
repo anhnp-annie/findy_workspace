@@ -10,3 +10,8 @@ node_modules
 .idea
 .vscode
 *.log
+
+# env files for docker-compose.prod.yml (secrets, never commit)
+.env
+.env.*
+!.env.example

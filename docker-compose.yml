@@ -1,0 +1,73 @@
+# Findy monorepo, LOCAL development. `docker compose up -d` starts the shared infra for local development
+# (run BE/FE on the host). `docker compose --profile app up --build` also runs both apps.
+# Push to Artifact Registry: set IMAGE_PREFIX and IMAGE_TAG (`dev` for docker-compose.dev.yml,
+# `latest` for docker-compose.prod.yml), then
+# `docker compose --profile app build && docker compose --profile app push be fe`.
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: findy
+      POSTGRES_PASSWORD: findy
+      POSTGRES_DB: findy
+    ports:
+      - '5432:5432'
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U findy']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - '6379:6379'
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  mailpit:
+    image: axllent/mailpit
+    ports:
+      - '1025:1025'
+      - '8025:8025'
+
+  be:
+    profiles: [app]
+    build: ./findy_be
+    image: ${IMAGE_PREFIX:-}findy_be:${IMAGE_TAG:-latest}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    ports:
+      - '4000:4000'
+    environment:
+      PORT: 4000
+      DATABASE_URL: postgresql://findy:findy@postgres:5432/findy?schema=public
+      REDIS_URL: redis://redis:6379/0
+      MAIL_HOST: mailpit
+      MAIL_PORT: 1025
+      # Local-only secrets (>= 32 chars). Override both via the shell or a root .env file.
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-local-dev-access-secret-change-me-32chars}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-local-dev-refresh-secret-change-me-32chars}
+
+  fe:
+    profiles: [app]
+    build: ./findy_fe
+    image: ${IMAGE_PREFIX:-}findy_fe:${IMAGE_TAG:-latest}
+    depends_on:
+      - be
+    ports:
+      - '3000:3000'
+    environment:
+      API_URL: http://be:4000/api/v1
+      NEXT_PUBLIC_APP_URL: http://localhost:3000
+
+volumes:
+  pgdata:

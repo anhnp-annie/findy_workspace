@@ -9,7 +9,7 @@ NestJS + TypeScript + PostgreSQL.
 ## Bắt đầu
 ```bash
 cp .env.example .env
-docker compose up -d        # Postgres + Redis + Mailpit (xem mail tại http://localhost:8025)
+docker compose up -d        # chạy ở thư mục gốc monorepo: Postgres + Redis + Mailpit (mail: http://localhost:8025)
 pnpm install
 pnpm db:deploy              # áp migration
 pnpm db:seed                # tạo admin (SEED_ADMIN_EMAIL / SEED_ADMIN_PASSWORD)

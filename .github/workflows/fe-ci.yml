@@ -1,13 +1,13 @@
 name: FE CI
 
-# main and fe-v* tags run this through fe-cd.yml (workflow_call), so they are not listed here.
+# Pushes to develop run this through deploy-dev.yml (workflow_call), so develop is not listed here.
 on:
   pull_request:
     paths:
       - 'findy_fe/**'
       - '.github/workflows/fe-*.yml'
   push:
-    branches: [develop]
+    branches: [main]
     paths:
       - 'findy_fe/**'
       - '.github/workflows/fe-*.yml'

@@ -4,7 +4,8 @@
 #   repository secrets   GCP_SA_KEY, SERVER_HOST, SERVER_USER, SERVER_SSH_KEY
 #   environment `dev`    variable IMAGE_PREFIX (ends with "/"), optional DEPLOY_PATH (default: app)
 # One-time on the VM: ~/<DEPLOY_PATH>/.env (see docker-compose.dev.yml), `docker login` to the
-# registry with a read-only account, and SERVER_USER able to run docker without sudo.
+# registry with a read-only account, SERVER_USER able to run docker without sudo, the TLS files
+# ~/<DEPLOY_PATH>/certs/server.{crt,key} and ports 80/443 open in the firewall.
 name: Deploy dev
 
 on:
@@ -14,6 +15,7 @@ on:
       - 'findy_be/**'
       - 'findy_fe/**'
       - 'docker-compose.dev.yml'
+      - 'nginx/**'
       - '.github/actions/setup-be/**'
       - '.github/workflows/deploy-dev.yml'
       - '.github/workflows/be-ci.yml'
@@ -84,8 +86,8 @@ jobs:
           printf '%s\n' "$SERVER_SSH_KEY" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
           ssh-keyscan -H "$SERVER_HOST" >> ~/.ssh/known_hosts
-      - name: Copy compose file
-        run: scp -i ~/.ssh/deploy_key docker-compose.dev.yml "$SERVER_USER@$SERVER_HOST:$DEPLOY_PATH/"
+      - name: Copy compose and nginx files
+        run: scp -i ~/.ssh/deploy_key -r docker-compose.dev.yml nginx "$SERVER_USER@$SERVER_HOST:$DEPLOY_PATH/"
       - name: Pull, migrate, restart
         env:
           IMAGE_TAG: ${{ github.sha }}
@@ -96,21 +98,25 @@ jobs:
           # Deploy exactly the images built from this commit.
           export IMAGE_TAG="$2"
           compose() { docker compose -f docker-compose.dev.yml "$@"; }
+          [ -f certs/server.crt ] && [ -f certs/server.key ] ||
+            { echo "missing certs/server.crt or certs/server.key on the VM" >&2; exit 1; }
           compose pull
           # </dev/null: keep `run` from swallowing the rest of this script.
           compose run --rm -T be node_modules/.bin/prisma migrate deploy </dev/null
           compose up -d --remove-orphans
+          # A changed nginx.conf alone does not recreate the container.
+          compose up -d --force-recreate --no-deps nginx
           for _ in $(seq 1 30); do
             if curl -fsS http://127.0.0.1:4000/api/health >/dev/null &&
-              curl -fsS http://127.0.0.1:3000/api/health >/dev/null; then
-              echo "be and fe are healthy"
+              curl -fsSk https://127.0.0.1/api/health >/dev/null; then
+              echo "be, fe and nginx are healthy"
               docker image prune -f >/dev/null
               exit 0
             fi
             sleep 2
           done
           compose ps
-          compose logs --tail 50 be fe
+          compose logs --tail 50 be fe nginx
           echo "services did not become healthy" >&2
           exit 1
           REMOTE

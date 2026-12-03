@@ -69,5 +69,20 @@ services:
     ports:
       - '127.0.0.1:3000:3000'
 
+  # The only service open to the internet. Needs ./certs/server.{crt,key} on the VM:
+  #   openssl req -x509 -nodes -newkey rsa:2048 -days 365 -keyout certs/server.key \
+  #     -out certs/server.crt -subj "/CN=<IP>" -addext "subjectAltName=IP:<IP>"
+  nginx:
+    image: nginx:1.28-alpine
+    restart: always
+    depends_on:
+      - fe
+    ports:
+      - '80:80'
+      - '443:443'
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./certs:/etc/nginx/certs:ro
+
 volumes:
   pgdata:

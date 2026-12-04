@@ -1,4 +1,7 @@
 export * from './color-sections';
+export * from './component-demos';
+export * from './components-section';
+export * from './form-demo';
 export * from './icon-section';
 export * from './scale-sections';
 export * from './section';

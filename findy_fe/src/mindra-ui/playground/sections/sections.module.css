@@ -146,3 +146,31 @@
   background: var(--mindra-primary);
   color: var(--mindra-primary-foreground);
 }
+
+.demoGrid {
+  display: grid;
+  gap: var(--mindra-space-3);
+}
+
+.demoRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mindra-space-3);
+}
+
+.demoColumns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: var(--mindra-space-6);
+}
+
+.demoLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mindra-space-2);
+}
+
+.demoSkeleton {
+  height: var(--mindra-space-10);
+}

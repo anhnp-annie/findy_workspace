@@ -41,6 +41,24 @@ describe('Playground', () => {
     expect(within(row).getByText('#73bbf2')).toBeInTheDocument();
   });
 
+  it('shows every Button variant and size in the Components section', () => {
+    render(<Playground />);
+    const components = screen.getByRole('region', { name: 'Components' });
+    expect(within(components).getAllByRole('button', { name: /^Button / })).toHaveLength(18);
+  });
+
+  it('opens the sample dialog from the Components section', async () => {
+    HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
+      this.setAttribute('open', '');
+    };
+    HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
+      this.removeAttribute('open');
+    };
+    render(<Playground />);
+    await userEvent.click(screen.getByRole('button', { name: 'Mở dialog' }));
+    expect(screen.getByRole('dialog', { name: 'Xoá chứng từ?' })).toBeInTheDocument();
+  });
+
   it('labels each icon with its component name', () => {
     render(<Playground />);
     expect(screen.getByText('BanknoteIcon')).toBeInTheDocument();

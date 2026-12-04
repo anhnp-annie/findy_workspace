@@ -1,0 +1,25 @@
+.root {
+  position: relative;
+  display: inline-flex;
+}
+
+.tooltip {
+  position: absolute;
+  bottom: calc(100% + var(--mindra-space-1-5));
+  left: 50%;
+  z-index: 10;
+  padding: var(--mindra-tooltip-padding-y) var(--mindra-tooltip-padding-x);
+  border-radius: var(--mindra-tooltip-radius);
+  background: var(--mindra-primary);
+  color: var(--mindra-primary-foreground);
+  font-size: var(--mindra-font-size-xs);
+  font-weight: var(--mindra-font-weight-regular);
+  line-height: var(--mindra-font-line-height-xs);
+  white-space: nowrap;
+  translate: -50% 0;
+  pointer-events: none;
+}
+
+.tooltip[hidden] {
+  display: none;
+}

@@ -1,0 +1,240 @@
+name: _Deploy
+
+# Reusable: validates the settings, writes .env on the VM, starts the infra stack (Postgres, Redis),
+# moves the changed apps to the new image tag and restarts what changed. Migrations run when the
+# be container starts (see findy_be/Dockerfile).
+#
+# The caller passes `secrets: inherit` and owns the concurrency group. GitHub Environment settings:
+#   secrets     SERVER_HOST, SERVER_USER, SERVER_SSH_KEY (environment or repository level)
+#               POSTGRES_PASSWORD, JWT_ACCESS_SECRET, JWT_REFRESH_SECRET
+#               optional MAIL_HOST, MAIL_USER, MAIL_PASS
+#   variables   IMAGE_PREFIX (ends with "/"), optional DEPLOY_PATH (default: app), LOG_LEVEL,
+#               MAIL_PORT, MAIL_SECURE, MAIL_FROM
+# One-time on the VM: `docker login` to the registry with a read-only account and SERVER_USER able
+# to run docker without sudo. With an nginx service: <DEPLOY_PATH>/certs/server.{crt,key}, ports 80/443.
+on:
+  workflow_call:
+    inputs:
+      environment:
+        description: GitHub Environment to deploy to (dev | production)
+        required: true
+        type: string
+      compose_file:
+        description: App compose file at the repo root, e.g. docker-compose.dev.yml
+        required: true
+        type: string
+      image_tag:
+        description: Tag given to the apps in `services`, usually the commit SHA
+        required: true
+        type: string
+      services:
+        description: JSON array of the apps built in this run; the others keep their current tag
+        required: false
+        type: string
+        default: '[]'
+      recreate:
+        description: Space-separated services to force-recreate, e.g. nginx after its config changed
+        required: false
+        type: string
+        default: ''
+      health_urls:
+        description: Space-separated URLs checked on the VM after the restart; all must answer 2xx
+        required: true
+        type: string
+      extra_files:
+        description: Space-separated repo paths copied next to the compose file, e.g. nginx
+        required: false
+        type: string
+        default: ''
+      pgdata_volume:
+        description: Docker volume that holds the Postgres data (default findy-<environment>-pgdata)
+        required: false
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    env:
+      ENV_NAME: ${{ inputs.environment }}
+      SERVER_HOST: ${{ secrets.SERVER_HOST }}
+      SERVER_USER: ${{ secrets.SERVER_USER }}
+      DEPLOY_PATH: ${{ vars.DEPLOY_PATH || 'app' }}
+      COMPOSE_FILE_NAME: ${{ inputs.compose_file }}
+      PGDATA_VOLUME: ${{ inputs.pgdata_volume || format('findy-{0}-pgdata', inputs.environment) }}
+    steps:
+      - uses: actions/checkout@v5
+
+      # Runs before anything touches the VM. Errors name the setting, never its value.
+      - name: Validate settings and render .env
+        env:
+          SERVER_SSH_KEY: ${{ secrets.SERVER_SSH_KEY }}
+          IMAGE_PREFIX: ${{ vars.IMAGE_PREFIX }}
+          POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+          JWT_ACCESS_SECRET: ${{ secrets.JWT_ACCESS_SECRET }}
+          JWT_REFRESH_SECRET: ${{ secrets.JWT_REFRESH_SECRET }}
+          LOG_LEVEL: ${{ vars.LOG_LEVEL }}
+          MAIL_HOST: ${{ secrets.MAIL_HOST }}
+          MAIL_PORT: ${{ vars.MAIL_PORT }}
+          MAIL_SECURE: ${{ vars.MAIL_SECURE }}
+          MAIL_USER: ${{ secrets.MAIL_USER }}
+          MAIL_PASS: ${{ secrets.MAIL_PASS }}
+          MAIL_FROM: ${{ vars.MAIL_FROM }}
+          INFRA_NETWORK: findy-${{ inputs.environment }}-net
+        run: |
+          errors=()
+          for name in SERVER_HOST SERVER_USER SERVER_SSH_KEY IMAGE_PREFIX \
+            POSTGRES_PASSWORD JWT_ACCESS_SECRET JWT_REFRESH_SECRET; do
+            [ -n "${!name}" ] || errors+=("$name is not set")
+          done
+          [[ -z "$IMAGE_PREFIX" || "$IMAGE_PREFIX" == */ ]] || errors+=("IMAGE_PREFIX must end with '/'")
+          # It is embedded in DATABASE_URL, so only URL-safe characters.
+          # Postgres is never published on a host port; changing the password needs ALTER USER.
+          [[ -z "$POSTGRES_PASSWORD" || "$POSTGRES_PASSWORD" =~ ^[A-Za-z0-9]{8,}$ ]] ||
+            errors+=("POSTGRES_PASSWORD must be at least 8 letters or digits")
+          [[ -z "$JWT_ACCESS_SECRET" || ${#JWT_ACCESS_SECRET} -ge 32 ]] ||
+            errors+=("JWT_ACCESS_SECRET must be at least 32 characters")
+          [[ -z "$JWT_REFRESH_SECRET" || ${#JWT_REFRESH_SECRET} -ge 32 ]] ||
+            errors+=("JWT_REFRESH_SECRET must be at least 32 characters")
+          [[ -z "$JWT_ACCESS_SECRET" || "$JWT_ACCESS_SECRET" != "$JWT_REFRESH_SECRET" ]] ||
+            errors+=("JWT_ACCESS_SECRET and JWT_REFRESH_SECRET must differ")
+
+          env_keys=(IMAGE_PREFIX POSTGRES_PASSWORD JWT_ACCESS_SECRET JWT_REFRESH_SECRET INFRA_NETWORK
+            PGDATA_VOLUME LOG_LEVEL MAIL_HOST MAIL_PORT MAIL_SECURE MAIL_USER MAIL_PASS MAIL_FROM)
+          for name in "${env_keys[@]}"; do
+            # Values are written single-quoted, which Compose reads literally.
+            if [[ "${!name}" == *"'"* || "${!name}" == *$'\n'* ]]; then
+              errors+=("$name must not contain a single quote or a newline")
+            fi
+          done
+          if ((${#errors[@]})); then
+            printf '::error::%s\n' "${errors[@]}"
+            exit 1
+          fi
+
+          umask 077
+          {
+            echo "# Written by GitHub Actions (_deploy.yml, environment ${ENV_NAME}) on every deploy."
+            echo "# Do not edit on the VM: change the GitHub Environment instead."
+            for name in "${env_keys[@]}"; do
+              if [ -n "${!name}" ]; then printf "%s='%s'\n" "$name" "${!name}"; fi
+            done
+          } > "$RUNNER_TEMP/app.env"
+
+      - name: Prepare SSH
+        env:
+          SERVER_SSH_KEY: ${{ secrets.SERVER_SSH_KEY }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SERVER_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -H "$SERVER_HOST" >> ~/.ssh/known_hosts
+
+      - name: Copy compose, config and .env
+        env:
+          EXTRA_FILES: ${{ inputs.extra_files }}
+        run: |
+          read -ra extra <<< "$EXTRA_FILES"
+          target="$SERVER_USER@$SERVER_HOST:$DEPLOY_PATH"
+          scp -i ~/.ssh/deploy_key -r "$COMPOSE_FILE_NAME" infra "${extra[@]}" "$target/"
+          # -p keeps mode 600, so the file is never readable by others on the VM.
+          scp -i ~/.ssh/deploy_key -p "$RUNNER_TEMP/app.env" "$target/.env.new"
+          rm -f "$RUNNER_TEMP/app.env"
+
+      - name: Start infra, update apps, health check
+        env:
+          IMAGE_TAG: ${{ inputs.image_tag }}
+          SERVICES: ${{ join(fromJSON(inputs.services), ' ') }}
+          RECREATE: ${{ inputs.recreate }}
+          HEALTH_URLS: ${{ inputs.health_urls }}
+        run: |
+          # %q keeps each argument whole: ssh joins them into one command line for the remote shell.
+          args=$(printf '%q ' "$ENV_NAME" "$DEPLOY_PATH" "$IMAGE_TAG" "$COMPOSE_FILE_NAME" \
+            "$PGDATA_VOLUME" "$SERVICES" "$RECREATE" "$HEALTH_URLS")
+          ssh -i ~/.ssh/deploy_key "$SERVER_USER@$SERVER_HOST" "bash -s -- $args" <<'REMOTE'
+          set -euo pipefail
+          env_name="$1"
+          cd "$2"
+          image_tag="$3"
+          compose_file="$4"
+          pgdata="$5"
+          read -ra services <<< "$6"
+          read -ra recreate <<< "$7"
+          read -ra urls <<< "$8"
+
+          # The previous .env is kept (mode 600) to compare with when something breaks.
+          if [ -f .env ]; then mv -f .env .env.prev; fi
+          mv .env.new .env
+          chmod 600 .env .env.prev 2>/dev/null || chmod 600 .env
+          touch tags.env
+
+          app() { docker compose -f "$compose_file" --env-file .env --env-file tags.env "$@"; }
+          infra() { docker compose -p "findy-infra-$env_name" -f infra/docker-compose.yml --env-file .env "$@"; }
+          project=$(app config | sed -n 's/^name: //p' | head -n 1)
+
+          if app config --services | grep -qx nginx; then
+            [ -f certs/server.crt ] && [ -f certs/server.key ] ||
+              { echo "missing certs/server.crt or certs/server.key on the VM" >&2; exit 1; }
+          fi
+
+          # Never start an empty database next to an existing one by mistake.
+          if ! docker volume inspect "$pgdata" >/dev/null 2>&1; then
+            if docker volume inspect "${project}_pgdata" >/dev/null 2>&1; then
+              echo "volume $pgdata is missing but ${project}_pgdata exists: pass pgdata_volume: ${project}_pgdata" >&2
+              exit 1
+            fi
+            docker volume create "$pgdata" >/dev/null
+          fi
+
+          # One-time move: Postgres and Redis used to run inside the app stack. Back up and stop them
+          # before the infra stack opens the same data volume (two servers on one data dir corrupt it).
+          for svc in postgres redis; do
+            id=$(docker ps -aq --filter "label=com.docker.compose.project=$project" \
+              --filter "label=com.docker.compose.service=$svc")
+            [ -n "$id" ] || continue
+            if [ "$svc" = postgres ] && [ -n "$(docker ps -q --filter "id=$id")" ]; then
+              mkdir -p backups
+              dump="backups/pre-infra-$(date +%Y%m%d%H%M%S).dump"
+              (umask 077; docker exec "$id" pg_dump -U findy -Fc findy > "$dump")
+              echo "backed up the database to $PWD/$dump"
+            fi
+            docker stop -t 30 "$id" >/dev/null
+            docker rm "$id" >/dev/null
+            echo "removed the old $svc container from the app stack"
+          done
+
+          # No-op when nothing changed; recreates only the services whose settings changed.
+          infra up -d --wait
+
+          for svc in "${services[@]}"; do
+            key="$(tr '[:lower:]' '[:upper:]' <<< "$svc")_TAG"
+            { grep -v "^${key}=" tags.env || true; echo "${key}=${image_tag}"; } > tags.env.tmp
+            mv tags.env.tmp tags.env
+          done
+          if ((${#services[@]})); then app pull "${services[@]}"; fi
+          # Recreates only the containers whose image or settings changed.
+          app up -d --remove-orphans
+          # A changed nginx.conf alone does not recreate the container.
+          if ((${#recreate[@]})); then app up -d --force-recreate --no-deps "${recreate[@]}"; fi
+
+          healthy() {
+            for url in "${urls[@]}"; do curl -fsSk "$url" >/dev/null 2>&1 || return 1; done
+          }
+          for _ in $(seq 1 45); do
+            if healthy; then
+              echo "all health checks passed; tags: $(paste -sd ' ' tags.env)"
+              docker image prune -f >/dev/null
+              exit 0
+            fi
+            sleep 2
+          done
+          infra ps
+          app ps
+          app logs --tail 50
+          echo "services did not become healthy" >&2
+          exit 1
+          REMOTE

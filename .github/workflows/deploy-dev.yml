@@ -1,11 +1,12 @@
-# push develop → CI → build be + fe → push Artifact Registry (tag `dev`) → deploy to the dev VM.
+# push develop → CI of the changed apps → build them → push Artifact Registry → deploy to the dev VM.
+# This file only orchestrates; the steps live in the reusable workflows:
+#   be-ci.yml / fe-ci.yml    lint, type-check, unit tests, build
+#   _build-images.yml        build and push images tagged `dev` and the commit SHA
+#   _deploy.yml              validate settings, write .env, start infra, update apps, health check
+# Only changed apps are tested, built and restarted. A change to the compose files, nginx or
+# infra/ redeploys without building. A manual run (workflow_dispatch) rebuilds and redeploys all.
 #
-# Settings used:
-#   repository secrets   GCP_SA_KEY, SERVER_HOST, SERVER_USER, SERVER_SSH_KEY
-#   environment `dev`    variable IMAGE_PREFIX (ends with "/"), optional DEPLOY_PATH (default: app)
-# One-time on the VM: ~/<DEPLOY_PATH>/.env (see docker-compose.dev.yml), `docker login` to the
-# registry with a read-only account, SERVER_USER able to run docker without sudo, the TLS files
-# ~/<DEPLOY_PATH>/certs/server.{crt,key} and ports 80/443 open in the firewall.
+# Settings: see _deploy.yml (GitHub Environment `dev`) and _build-images.yml (GCP_SA_KEY).
 name: Deploy dev
 
 on:
@@ -15,9 +16,12 @@ on:
       - 'findy_be/**'
       - 'findy_fe/**'
       - 'docker-compose.dev.yml'
+      - 'infra/**'
       - 'nginx/**'
       - '.github/actions/setup-be/**'
       - '.github/workflows/deploy-dev.yml'
+      - '.github/workflows/_build-images.yml'
+      - '.github/workflows/_deploy.yml'
       - '.github/workflows/be-ci.yml'
       - '.github/workflows/fe-ci.yml'
   workflow_dispatch:
@@ -31,92 +35,89 @@ permissions:
   contents: read
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      be: ${{ steps.pick.outputs.be }}
+      fe: ${{ steps.pick.outputs.fe }}
+      services: ${{ steps.pick.outputs.services }}
+      recreate: ${{ steps.pick.outputs.recreate }}
+    steps:
+      - uses: actions/checkout@v5
+        if: github.event_name == 'push'
+      - uses: dorny/paths-filter@v3
+        id: filter
+        if: github.event_name == 'push'
+        with:
+          filters: |
+            be:
+              - 'findy_be/**'
+              - '.github/actions/setup-be/**'
+              - '.github/workflows/be-ci.yml'
+            fe:
+              - 'findy_fe/**'
+              - '.github/workflows/fe-ci.yml'
+            nginx:
+              - 'nginx/**'
+      - id: pick
+        env:
+          MANUAL: ${{ github.event_name == 'workflow_dispatch' }}
+          BE: ${{ steps.filter.outputs.be }}
+          FE: ${{ steps.filter.outputs.fe }}
+          NGINX: ${{ steps.filter.outputs.nginx }}
+        run: |
+          if [ "$MANUAL" = true ]; then BE=true FE=true NGINX=true; fi
+          services=$(jq -nc --arg be "$BE" --arg fe "$FE" \
+            '[if $be == "true" then "be" else empty end, if $fe == "true" then "fe" else empty end]')
+          recreate=""
+          if [ "$NGINX" = true ]; then recreate=nginx; fi
+          {
+            echo "be=${BE:-false}"
+            echo "fe=${FE:-false}"
+            echo "services=$services"
+            echo "recreate=$recreate"
+          } >> "$GITHUB_OUTPUT"
+          echo "apps to build: $services; force-recreate: ${recreate:-none}"
+
   be-ci:
+    needs: changes
+    if: needs.changes.outputs.be == 'true'
     uses: ./.github/workflows/be-ci.yml
 
   fe-ci:
+    needs: changes
+    if: needs.changes.outputs.fe == 'true'
     uses: ./.github/workflows/fe-ci.yml
 
   build:
-    if: github.ref == 'refs/heads/develop'
-    needs: [be-ci, fe-ci]
-    runs-on: ubuntu-latest
-    environment: dev
-    strategy:
-      matrix:
-        app: [be, fe]
-    steps:
-      - uses: actions/checkout@v5
-      - name: Check IMAGE_PREFIX
-        env:
-          IMAGE_PREFIX: ${{ vars.IMAGE_PREFIX }}
-        run: |
-          [[ "$IMAGE_PREFIX" == */ ]] || { echo "IMAGE_PREFIX must be set and end with '/'"; exit 1; }
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/login-action@v3
-        with:
-          registry: asia-southeast1-docker.pkg.dev
-          username: _json_key
-          password: ${{ secrets.GCP_SA_KEY }}
-      - uses: docker/build-push-action@v6
-        with:
-          context: findy_${{ matrix.app }}
-          push: true
-          tags: |
-            ${{ vars.IMAGE_PREFIX }}findy_${{ matrix.app }}:dev
-            ${{ vars.IMAGE_PREFIX }}findy_${{ matrix.app }}:${{ github.sha }}
-          cache-from: type=gha,scope=${{ matrix.app }}
-          cache-to: type=gha,mode=max,scope=${{ matrix.app }}
+    needs: [changes, be-ci, fe-ci]
+    # Skipped CI jobs are fine; a failed one stops the run.
+    if: >-
+      always() && !cancelled() && !contains(needs.*.result, 'failure')
+      && github.ref == 'refs/heads/develop' && needs.changes.outputs.services != '[]'
+    uses: ./.github/workflows/_build-images.yml
+    with:
+      environment: dev
+      image_tag: ${{ github.sha }}
+      channel_tag: dev
+      services: ${{ needs.changes.outputs.services }}
+    secrets: inherit
 
   deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    environment: dev
-    env:
-      SERVER_HOST: ${{ secrets.SERVER_HOST }}
-      SERVER_USER: ${{ secrets.SERVER_USER }}
-      DEPLOY_PATH: ${{ vars.DEPLOY_PATH || 'app' }}
-    steps:
-      - uses: actions/checkout@v5
-      - name: Prepare SSH
-        env:
-          SERVER_SSH_KEY: ${{ secrets.SERVER_SSH_KEY }}
-        run: |
-          install -m 700 -d ~/.ssh
-          printf '%s\n' "$SERVER_SSH_KEY" > ~/.ssh/deploy_key
-          chmod 600 ~/.ssh/deploy_key
-          ssh-keyscan -H "$SERVER_HOST" >> ~/.ssh/known_hosts
-      - name: Copy compose and nginx files
-        run: scp -i ~/.ssh/deploy_key -r docker-compose.dev.yml nginx "$SERVER_USER@$SERVER_HOST:$DEPLOY_PATH/"
-      - name: Pull, migrate, restart
-        env:
-          IMAGE_TAG: ${{ github.sha }}
-        run: |
-          ssh -i ~/.ssh/deploy_key "$SERVER_USER@$SERVER_HOST" bash -s -- "$DEPLOY_PATH" "$IMAGE_TAG" <<'REMOTE'
-          set -euo pipefail
-          cd "$1"
-          # Deploy exactly the images built from this commit.
-          export IMAGE_TAG="$2"
-          compose() { docker compose -f docker-compose.dev.yml "$@"; }
-          [ -f certs/server.crt ] && [ -f certs/server.key ] ||
-            { echo "missing certs/server.crt or certs/server.key on the VM" >&2; exit 1; }
-          compose pull
-          # </dev/null: keep `run` from swallowing the rest of this script.
-          compose run --rm -T be node_modules/.bin/prisma migrate deploy </dev/null
-          compose up -d --remove-orphans
-          # A changed nginx.conf alone does not recreate the container.
-          compose up -d --force-recreate --no-deps nginx
-          for _ in $(seq 1 30); do
-            if curl -fsS http://127.0.0.1:4000/api/health >/dev/null &&
-              curl -fsSk https://127.0.0.1/api/health >/dev/null; then
-              echo "be, fe and nginx are healthy"
-              docker image prune -f >/dev/null
-              exit 0
-            fi
-            sleep 2
-          done
-          compose ps
-          compose logs --tail 50 be fe nginx
-          echo "services did not become healthy" >&2
-          exit 1
-          REMOTE
+    needs: [changes, be-ci, fe-ci, build]
+    if: >-
+      always() && !cancelled() && !contains(needs.*.result, 'failure')
+      && github.ref == 'refs/heads/develop'
+    uses: ./.github/workflows/_deploy.yml
+    with:
+      environment: dev
+      compose_file: docker-compose.dev.yml
+      extra_files: nginx
+      image_tag: ${{ github.sha }}
+      services: ${{ needs.changes.outputs.services }}
+      recreate: ${{ needs.changes.outputs.recreate }}
+      health_urls: http://127.0.0.1:4000/api/health https://127.0.0.1/api/health
+      # The volume the dev database has used since the first deploy (Compose project `app`,
+      # named after DEPLOY_PATH). Keep it, or the infra stack starts with an empty database.
+      pgdata_volume: app_pgdata
+    secrets: inherit

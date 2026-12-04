@@ -33,7 +33,12 @@ export default defineConfig(({ mode, isSsrBuild }) => {
 
   return {
     plugins: [react(), apiDevServer()],
-    resolve: { alias: { '@': path.resolve(import.meta.dirname, 'src') } },
+    resolve: {
+      alias: {
+        '@mindra-ui': path.resolve(import.meta.dirname, 'src/mindra-ui'),
+        '@': path.resolve(import.meta.dirname, 'src'),
+      },
+    },
     server: { port: 3000 },
     build: {
       outDir: isSsrBuild ? 'dist/server' : 'dist/client',

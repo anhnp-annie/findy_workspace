@@ -87,6 +87,116 @@ const configFiles = {
   },
 };
 
+/**
+ * mindra-ui (src/mindra-ui) must stay portable: copied into another React project, it works as is.
+ * Inside it: relative imports of its own files, react / react-dom, and nothing from the app.
+ * Outside it: only the public entry (`@mindra-ui`) and its stylesheets (`@mindra-ui/styles/*`).
+ */
+const MINDRA_UI_MESSAGE =
+  'mindra-ui is portable: import its own files by relative path, and only react / react-dom.';
+
+/** `no-restricted-imports` options for mindra-ui files, allowing extra packages on top of react. */
+const mindraUiImports = (extraPackages = []) => [
+  'error',
+  {
+    patterns: [
+      { group: ['@/*', '@mindra-ui', '@mindra-ui/*'], message: MINDRA_UI_MESSAGE },
+      {
+        regex: `^(?!(?:${['react', 'react-dom', ...extraPackages].join('|')})(?:/|$)|\\.{1,2}(?:/|$))`,
+        message: MINDRA_UI_MESSAGE,
+      },
+    ],
+  },
+];
+
+const mindraUiBoundary = {
+  name: 'project/mindra-ui-boundary',
+  files: ['src/mindra-ui/**/*.{ts,tsx}'],
+  rules: {
+    'no-restricted-imports': mindraUiImports(),
+    'import-x/no-restricted-paths': [
+      'error',
+      {
+        zones: [
+          {
+            target: './src/mindra-ui',
+            from: './src',
+            except: ['./mindra-ui'],
+            message: MINDRA_UI_MESSAGE,
+          },
+        ],
+      },
+    ],
+  },
+};
+
+const mindraUiTooling = [
+  {
+    name: 'project/mindra-ui-scripts',
+    files: ['src/mindra-ui/scripts/**/*.ts'],
+    rules: {
+      'no-restricted-imports': mindraUiImports(['node:\\w+']),
+      // Scripts run with plain `node`, which needs the `.ts` extension on relative imports.
+      'import-x/extensions': ['error', 'always', { ignorePackages: true }],
+    },
+  },
+  {
+    name: 'project/mindra-ui-playground',
+    files: ['src/mindra-ui/playground/**/*.{ts,tsx}'],
+    rules: { 'no-restricted-imports': mindraUiImports(['@fontsource-variable/[\\w-]+']) },
+  },
+  {
+    name: 'project/mindra-ui-playground-config',
+    files: ['src/mindra-ui/playground/vite.config.ts'],
+    rules: {
+      'no-restricted-imports': mindraUiImports(['vite', '@vitejs/plugin-react', 'node:\\w+']),
+      'import-x/no-extraneous-dependencies': ['error', { devDependencies: true }],
+    },
+  },
+  // Last, so tests anywhere in the library (playground, scripts) may use the test tooling.
+  {
+    name: 'project/mindra-ui-tests',
+    files: ['src/mindra-ui/**/*.test.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': mindraUiImports(['vitest', '@testing-library/[\\w-]+', 'node:\\w+']),
+    },
+  },
+];
+
+const MINDRA_UI_CONSUMER_MESSAGE =
+  'Import mindra-ui through its public entry `@mindra-ui` (or `@mindra-ui/styles/*`).';
+
+const mindraUiConsumers = {
+  name: 'project/mindra-ui-consumers',
+  files: ['src/**/*.{ts,tsx}', 'server/**/*.ts', 'scripts/**/*.ts'],
+  ignores: ['src/mindra-ui/**'],
+  rules: {
+    'no-restricted-imports': [
+      'error',
+      {
+        patterns: [
+          { regex: '^@mindra-ui/(?!styles/)', message: MINDRA_UI_CONSUMER_MESSAGE },
+          { regex: '^\\.{1,2}/(?:.*/)?mindra-ui(?:/|$)', message: MINDRA_UI_CONSUMER_MESSAGE },
+          { group: ['@/mindra-ui', '@/mindra-ui/*'], message: MINDRA_UI_CONSUMER_MESSAGE },
+        ],
+      },
+    ],
+    'import-x/no-restricted-paths': [
+      'error',
+      {
+        zones: [
+          {
+            target: './src',
+            from: './src/mindra-ui',
+            except: ['./index.ts', './styles'],
+            message: MINDRA_UI_CONSUMER_MESSAGE,
+          },
+        ],
+      },
+    ],
+  },
+};
+
 export default defineConfig([
   globalIgnores(['dist/**', 'coverage/**', '.claude/**']),
   ...jsConfig,
@@ -97,5 +207,8 @@ export default defineConfig([
   testRules,
   configFiles,
   nodeScripts,
+  mindraUiBoundary,
+  ...mindraUiTooling,
+  mindraUiConsumers,
   prettierConfig,
 ]);

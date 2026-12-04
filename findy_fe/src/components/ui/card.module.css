@@ -6,10 +6,10 @@
   gap: var(--card-spacing);
   overflow: hidden;
   padding-block: var(--card-spacing);
-  border-radius: var(--radius-xl);
-  background: var(--card);
-  color: var(--card-foreground);
-  box-shadow: 0 0 0 1px color-mix(in oklch, var(--foreground) 10%, transparent);
+  border-radius: var(--mindra-card-radius);
+  background: var(--mindra-card);
+  color: var(--mindra-card-foreground);
+  box-shadow: 0 0 0 1px color-mix(in oklch, var(--mindra-foreground) 10%, transparent);
   font-size: 0.875rem;
 }
 
@@ -42,7 +42,7 @@
 }
 
 .description {
-  color: var(--muted-foreground);
+  color: var(--mindra-muted-foreground);
 }
 
 .content {

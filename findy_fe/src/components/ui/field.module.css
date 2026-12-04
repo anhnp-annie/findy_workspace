@@ -17,10 +17,10 @@
 }
 
 .field[data-invalid='true'] {
-  color: var(--destructive);
+  color: var(--mindra-destructive);
 }
 
 .error {
-  color: var(--destructive);
+  color: var(--mindra-destructive);
   font-size: 0.875rem;
 }

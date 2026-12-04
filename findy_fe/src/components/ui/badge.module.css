@@ -12,11 +12,11 @@
 }
 
 .default {
-  background: var(--primary);
-  color: var(--primary-foreground);
+  background: var(--mindra-primary);
+  color: var(--mindra-primary-foreground);
 }
 
 .secondary {
-  background: var(--secondary);
-  color: var(--secondary-foreground);
+  background: var(--mindra-secondary);
+  color: var(--mindra-secondary-foreground);
 }

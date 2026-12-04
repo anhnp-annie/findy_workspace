@@ -18,8 +18,11 @@
     "incremental": true,
     "types": ["node", "vite/client", "vitest/globals", "@testing-library/jest-dom/vitest"],
     "paths": {
-      "@/*": ["./src/*"]
-    }
+      "@/*": ["./src/*"],
+      "@mindra-ui": ["./src/mindra-ui/index.ts"],
+      "@mindra-ui/*": ["./src/mindra-ui/*"]
+    },
+    "allowImportingTsExtensions": true
   },
   "include": ["**/*.ts", "**/*.tsx", "**/*.mts"],
   "exclude": ["node_modules", "dist"]

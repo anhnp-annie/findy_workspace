@@ -7,6 +7,7 @@
     "build": "vite build && vite build --ssr server/main.ts",
     "start": "NODE_ENV=production node --env-file-if-exists=.env.local dist/server/main.js",
     "type-check": "tsc --noEmit",
+    "ui:type-check": "tsc -p src/mindra-ui/tsconfig.json",
     "lint": "eslint . --max-warnings 0",
     "lint:fix": "eslint . --fix --max-warnings 0",
     "prettier": "prettier . --check",
@@ -14,11 +15,14 @@
     "test": "vitest",
     "test:ci": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "i18n:check": "node scripts/check-i18n.mjs"
+    "i18n:check": "node scripts/check-i18n.mjs",
+    "ui:dev": "vite --config src/mindra-ui/playground/vite.config.ts",
+    "ui:tokens": "node src/mindra-ui/scripts/generate-tokens.ts",
+    "ui:icons": "node src/mindra-ui/scripts/generate-icons.ts"
   },
   "dependencies": {
-    "@fontsource-variable/geist": "^5.3.0",
-    "@fontsource-variable/geist-mono": "^5.3.0",
+    "@fontsource-variable/inter": "^5.3.0",
+    "@fontsource-variable/roboto-mono": "^5.3.0",
     "@hono/node-server": "^2.1.11",
     "@hookform/resolvers": "^7.0.10",
     "@tanstack/react-query": "^5.108.4",

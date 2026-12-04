@@ -3,14 +3,14 @@
   min-width: 0;
   height: 2rem;
   padding: 0.25rem 0.625rem;
-  border: 1px solid var(--input);
-  border-radius: var(--radius);
+  border: 1px solid var(--mindra-input);
+  border-radius: var(--mindra-input-radius);
   background: transparent;
   font-size: 0.875rem;
 }
 
 .input::placeholder {
-  color: var(--muted-foreground);
+  color: var(--mindra-muted-foreground);
 }
 
 .input:disabled {
@@ -19,7 +19,7 @@
 }
 
 .input[aria-invalid='true'] {
-  border-color: var(--destructive);
+  border-color: var(--mindra-destructive);
 }
 
 @media (width < 48rem) {

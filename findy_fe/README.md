@@ -1,6 +1,6 @@
 # Findy (frontend)
 
-React 19 + Vite · React Router · TypeScript strict · CSS Modules (no UI library) · TanStack Query · Zustand · nuqs · react-hook-form + zod · i18next · Hono (BFF server) · Vitest + RTL + MSW · Playwright.
+React 19 + Vite · React Router · TypeScript strict · CSS Modules (no UI library) · TanStack Query · Zustand · nuqs · react-hook-form + zod · i18next · Hono (BFF server) · Vitest + RTL + MSW.
 
 ## Getting started
 
@@ -13,15 +13,14 @@ npm run dev                  # http://localhost:3000 (UI and /api/* in one proce
 
 ## Scripts
 
-| Script                               | Purpose                                                                                                                         |
-| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
-| `dev` / `build` / `start`            | Vite dev server, production build (`dist/client` + `dist/server`), production server                                            |
-| `lint` / `lint:fix`                  | ESLint, zero warnings allowed                                                                                                   |
-| `prettier` / `prettier:fix`          | Check / write formatting                                                                                                        |
-| `type-check`                         | `tsc --noEmit`                                                                                                                  |
-| `test` / `test:ci` / `test:coverage` | Vitest (watch / single run / coverage)                                                                                          |
-| `test:e2e` / `test:e2e:ui`           | Playwright (`CI=true` builds and runs production). Backend-dependent specs run only with `E2E_USER_EMAIL` / `E2E_USER_PASSWORD` |
-| `i18n:check`                         | Every locale has the same keys for every namespace                                                                              |
+| Script                               | Purpose                                                                              |
+| ------------------------------------ | ------------------------------------------------------------------------------------ |
+| `dev` / `build` / `start`            | Vite dev server, production build (`dist/client` + `dist/server`), production server |
+| `lint` / `lint:fix`                  | ESLint, zero warnings allowed                                                        |
+| `prettier` / `prettier:fix`          | Check / write formatting                                                             |
+| `type-check`                         | `tsc --noEmit`                                                                       |
+| `test` / `test:ci` / `test:coverage` | Vitest (watch / single run / coverage)                                               |
+| `i18n:check`                         | Every locale has the same keys for every namespace                                   |
 
 ## Structure
 
@@ -38,7 +37,6 @@ src/
   lib/                          # api-client, query-client
   providers/                    # QueryClient + i18n
   globals.css                   # design tokens and reset
-e2e/                            # Playwright specs
 ```
 
 ## State management

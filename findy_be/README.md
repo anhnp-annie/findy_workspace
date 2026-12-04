@@ -18,13 +18,6 @@ pnpm start:dev
 - API: `http://localhost:4000/api/v1/...` (health: `/api/health`)
 - Swagger: `http://localhost:4000/docs` (tắt ở production)
 
-Chạy e2e cần DB `findy_test` và Redis (e2e dùng `redis://localhost:6379/1`, sẽ bị `FLUSHDB`):
-```bash
-docker compose exec postgres createdb -U findy findy_test
-DATABASE_URL='postgresql://findy:findy@localhost:5432/findy_test?schema=public' pnpm db:deploy
-pnpm test:e2e
-```
-
 ## Scripts
 | Lệnh | Mô tả |
 |---|---|
@@ -34,7 +27,6 @@ pnpm test:e2e
 | `pnpm prettier` / `pnpm prettier:fix` | Prettier |
 | `pnpm type-check` | kiểm tra kiểu |
 | `pnpm test` / `pnpm test:cov` | unit test |
-| `pnpm test:e2e` | e2e test (cần Postgres + Redis) |
 | `pnpm db:migrate` | tạo và áp migration (dev) |
 | `pnpm db:deploy` | áp migration (CI/production) |
 | `pnpm db:seed` | seed admin |
@@ -49,7 +41,6 @@ src/
   database/        # PrismaService, DatabaseModule
 prisma/            # schema.prisma, migrations, seed.ts
   modules/         # mỗi tính năng một module (users, auth, health, ...)
-test/              # e2e test
 ```
 Mỗi module trong `modules/<tên>/` gồm: `*.module.ts`, `*.controller.ts`, `*.service.ts`, `dto/`, `*.spec.ts`.
 

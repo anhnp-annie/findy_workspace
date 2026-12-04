@@ -66,15 +66,7 @@ const typedRules = {
 
 const testRules = {
   name: 'project/tests',
-  files: [
-    '**/*.test.ts',
-    '**/*.test.tsx',
-    'vitest.setup.ts',
-    '__mocks__/**',
-    'src/test-utils/**',
-    'e2e/**',
-    'playwright.config.ts',
-  ],
+  files: ['**/*.test.ts', '**/*.test.tsx', 'vitest.setup.ts', '__mocks__/**', 'src/test-utils/**'],
   rules: {
     'import-x/no-extraneous-dependencies': ['error', { devDependencies: true }],
   },

@@ -12,6 +12,17 @@
   width: 100%;
 }
 
+.horizontal {
+  display: grid;
+  grid-template-columns: calc(var(--mindra-space-24) + var(--mindra-space-6)) minmax(0, 1fr);
+  align-items: center;
+  column-gap: var(--mindra-space-3);
+}
+
+.horizontal > :not(label) {
+  grid-column: 2;
+}
+
 .label {
   display: inline-flex;
   align-items: center;

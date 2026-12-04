@@ -14,10 +14,11 @@ mindra-ui/
 ├── scripts/        generators (Node ≥ 24 runs the .ts files directly)
 ├── styles/         index.css (entry), tokens/*.css and typography.css (generated), base.css
 ├── icons/          icon.tsx (base) + one generated file per Figma icon
-├── components/     Button (+ buttonVariants), IconButton, SplitButton, Input, Select, Field, Checkbox,
-│                   Switch, Badge, Card, Tabs (block / line), Tooltip, Dialog, Callout, Skeleton
+├── components/     Button (+ buttonVariants), IconButton, SplitButton, Input, NumberInput, DateInput,
+│                   Lookup, Select, Field (vertical / horizontal), Checkbox, Switch, Badge, Card,
+│                   Tabs (block / line), Tooltip, Dialog, Callout, Skeleton
 ├── hooks/          useControllableState
-├── utils/          internal helpers (cn)
+├── utils/          cn, vi-VN number and date format, accent-insensitive search
 └── playground/     dev-only page listing every token and icon (its own Vite app)
 ```
 

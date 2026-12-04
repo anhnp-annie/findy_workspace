@@ -8,9 +8,14 @@ export const FieldGroup = ({ className, ...props }: ComponentProps<'div'>) => (
   <div className={cn(styles.group, className)} {...props} />
 );
 
-/** Figma "Field" (vertical layout): label above its control. */
-export const Field = ({ className, ...props }: ComponentProps<'div'>) => (
-  <div className={cn(styles.field, className)} role="group" {...props} />
+/** `horizontal`: label in a 120px column on the left, as in voucher forms. */
+export type TFieldOrientation = 'vertical' | 'horizontal';
+
+type TFieldProps = ComponentProps<'div'> & { orientation?: TFieldOrientation };
+
+/** Figma "Field": label and control, with the error message under the control. */
+export const Field = ({ className, orientation = 'vertical', ...props }: TFieldProps) => (
+  <div className={cn(styles.field, styles[orientation], className)} role="group" {...props} />
 );
 
 export const FieldLabel = ({ className, ...props }: ComponentProps<'label'>) => (

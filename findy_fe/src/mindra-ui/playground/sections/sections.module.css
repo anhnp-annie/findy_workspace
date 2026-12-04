@@ -174,3 +174,7 @@
 .demoSkeleton {
   height: var(--mindra-space-10);
 }
+
+.voucher {
+  max-width: var(--mindra-dialog-max-width);
+}

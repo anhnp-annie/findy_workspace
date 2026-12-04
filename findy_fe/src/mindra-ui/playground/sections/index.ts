@@ -7,3 +7,4 @@ export * from './scale-sections';
 export * from './section';
 export * from './style-sections';
 export * from './theme-toggle';
+export * from './voucher-demo';

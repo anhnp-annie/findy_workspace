@@ -35,4 +35,21 @@ describe('Field', () => {
     );
     expect(screen.getByRole('group')).toContainElement(screen.getByLabelText('Tên'));
   });
+
+  it('puts the label on the left in the horizontal layout of voucher forms', () => {
+    const { container } = render(
+      <>
+        <Field>
+          <FieldLabel htmlFor="a">Đối tượng</FieldLabel>
+          <Input id="a" />
+        </Field>
+        <Field orientation="horizontal">
+          <FieldLabel htmlFor="b">Đối tượng</FieldLabel>
+          <Input id="b" />
+        </Field>
+      </>,
+    );
+    const [vertical, horizontal] = [...container.querySelectorAll('[role="group"]')];
+    expect(horizontal?.className).not.toBe(vertical?.className);
+  });
 });

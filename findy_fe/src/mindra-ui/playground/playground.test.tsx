@@ -59,6 +59,16 @@ describe('Playground', () => {
     expect(screen.getByRole('dialog', { name: 'Xoá chứng từ?' })).toBeInTheDocument();
   });
 
+  it('shows a sample voucher form built from the entry inputs', () => {
+    render(<Playground />);
+    const components = screen.getByRole('region', { name: 'Components' });
+    expect([
+      within(components).getByRole('combobox', { name: 'Đối tượng' }),
+      within(components).getByRole('textbox', { name: 'Ngày hạch toán' }),
+      within(components).getByRole('textbox', { name: 'Số tiền' }),
+    ]).toHaveLength(3);
+  });
+
   it('labels each icon with its component name', () => {
     render(<Playground />);
     expect(screen.getByText('BanknoteIcon')).toBeInTheDocument();

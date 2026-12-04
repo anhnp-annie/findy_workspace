@@ -97,6 +97,24 @@ describe('Playground', () => {
     expect(within(accounts).getAllByRole('row').length).toBeGreaterThan(before);
   });
 
+  it('shows a sample app frame with header, sidebar, KPI tiles and form footer', () => {
+    render(<Playground />);
+    const blocks = screen.getByRole('region', { name: 'Blocks' });
+    expect([
+      within(blocks).getByRole('banner').isConnected,
+      within(blocks).getByRole('navigation', { name: 'Phân hệ' }).isConnected,
+      within(blocks).getAllByRole('group', { name: /^Tổng/ }).length,
+      within(blocks).getByRole('button', { name: 'Huỷ' }).isConnected,
+    ]).toEqual([true, true, 3, true]);
+  });
+
+  it('collapses the sample sidebar from the header menu button', async () => {
+    render(<Playground />);
+    const blocks = screen.getByRole('region', { name: 'Blocks' });
+    await userEvent.click(within(blocks).getByRole('button', { name: 'Thu gọn menu' }));
+    expect(within(blocks).getByRole('link', { name: 'Tiền mặt' }).textContent).toBe('');
+  });
+
   it('labels each icon with its component name', () => {
     render(<Playground />);
     expect(screen.getByText('BanknoteIcon')).toBeInTheDocument();

@@ -11,10 +11,10 @@ Harness intake id: `1` (new_initiative, lane normal).
 | Thứ tự | Story | Phạm vi | Phụ thuộc | Status |
 | --- | --- | --- | --- | --- |
 | 1 | [US-001-ocean-foundations](US-001-ocean-foundations/US-001-ocean-foundations.md) | Tokens (227 variables), typography, shadow, 53 icons, base styles, skeleton thư viện, ranh giới, playground, app chuyển sang theme Ocean — [TC](US-001-ocean-foundations/TC-001-ocean-foundations.md) (H15 / E5 / R5, 25/25 PASS), [plan](US-001-ocean-foundations/plan.md) | — | DONE |
-| 2 | [US-002-ocean-core-components](US-002-ocean-core-components/US-002-ocean-core-components.md) | Button, Icon Button, Split Button, Input, Checkbox, Switch, Badge, Tooltip, Tabs, Tab Line, Card, Dialog, Field, Callout + chuyển toàn bộ app sang, xoá UI cũ | US-001 | DRAFT |
-| 3 | [US-003-ocean-entry-inputs](US-003-ocean-entry-inputs/US-003-ocean-entry-inputs.md) | Number Input, Date Input, Lookup, Lookup Menu | US-001, US-002 (Field) | DRAFT |
-| 4 | [US-004-ocean-data-grid](US-004-ocean-data-grid/US-004-ocean-data-grid.md) | Grid Header Cell, Grid Cell (sửa ô cơ bản), Tree Cell, Grid Toolbar, Pagination, Record Card | US-001, US-002, US-003 (Lookup cell) | DRAFT |
-| 5 | [US-005-ocean-app-shell](US-005-ocean-app-shell/US-005-ocean-app-shell.md) | Sidebar, Sidebar Item, App Header, KPI Tile, Form Footer | US-001, US-002 | DRAFT |
+| 2 | [US-002-ocean-core-components](US-002-ocean-core-components/US-002-ocean-core-components.md) | Button, Icon Button, Split Button, Input, Checkbox, Switch, Badge, Tooltip, Tabs, Tab Line, Card, Dialog, Field, Callout + chuyển toàn bộ app sang, xoá UI cũ | US-001 | in_progress (còn menu của Split Button) |
+| 3 | [US-003-ocean-entry-inputs](US-003-ocean-entry-inputs/US-003-ocean-entry-inputs.md) | Number Input, Date Input, Lookup, Lookup Menu | US-001, US-002 (Field) | implemented (chưa /release) |
+| 4 | [US-004-ocean-data-grid](US-004-ocean-data-grid/US-004-ocean-data-grid.md) | Grid Header Cell, Grid Cell (sửa ô cơ bản), Tree Cell, Grid Toolbar, Pagination, Record Card | US-001, US-002, US-003 (Lookup cell) | implemented (chưa /release) |
+| 5 | [US-005-ocean-app-shell](US-005-ocean-app-shell/US-005-ocean-app-shell.md) | Sidebar, Sidebar Item, App Header, KPI Tile, Form Footer | US-001, US-002 | implemented (chưa /release) |
 
 ## Library contract (áp dụng cho mọi story)
 

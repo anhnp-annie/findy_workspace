@@ -1,3 +1,18 @@
+import {
+  BanknoteIcon,
+  BookIcon,
+  BuildingIcon,
+  FileCheckIcon,
+  HomeIcon,
+  LandmarkIcon,
+  PercentIcon,
+  ReceiptIcon,
+  ShoppingBagIcon,
+  UsersIcon,
+  WrenchIcon,
+} from '../icons';
+
+import type { ISidebarSection } from '../blocks';
 import type { ILookupOption } from '../components';
 
 /** Sample data of the playground, shaped like the Figma "Phiếu chi" screens. */
@@ -132,4 +147,25 @@ export const CHART_OF_ACCOUNTS: IAccountNode[] = [
   },
   { code: '131', name: 'Phải thu của khách hàng', nature: 'Lưỡng tính' },
   { code: '331', name: 'Phải trả cho người bán', nature: 'Lưỡng tính' },
+];
+
+export const SIDEBAR_SECTIONS: ISidebarSection[] = [
+  { id: 'pinned', title: 'Hay dùng', items: [], emptyText: 'Ghim các chức năng hay dùng tại đây' },
+  {
+    id: 'modules',
+    title: 'Phân hệ',
+    items: [
+      { id: 'home', label: 'Tổng quan', href: '#home', icon: HomeIcon },
+      { id: 'approval', label: 'Đề nghị & duyệt', href: '#approval', icon: FileCheckIcon },
+      { id: 'cash', label: 'Tiền mặt', href: '#cash', icon: BanknoteIcon },
+      { id: 'bank', label: 'Tiền gửi', href: '#bank', icon: LandmarkIcon },
+      { id: 'purchase', label: 'Mua hàng', href: '#purchase', icon: ShoppingBagIcon },
+      { id: 'sales', label: 'Bán hàng', href: '#sales', icon: ReceiptIcon },
+      { id: 'tools', label: 'Công cụ dụng cụ', href: '#tools', icon: WrenchIcon },
+      { id: 'assets', label: 'Tài sản cố định', href: '#assets', icon: BuildingIcon },
+      { id: 'payroll', label: 'Tiền lương', href: '#payroll', icon: UsersIcon },
+      { id: 'tax', label: 'Thuế', href: '#tax', icon: PercentIcon },
+      { id: 'ledger', label: 'Tổng hợp', href: '#ledger', icon: BookIcon },
+    ],
+  },
 ];

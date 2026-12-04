@@ -1,7 +1,7 @@
 # mindra-ui
 
 Internal UI library built from the Figma design system **[DS] Kế toán — Ocean**
-(fileKey `7PUbmoUj7hNky7AcbRKt8d`): tokens, typography, shadows, icons and components.
+(fileKey `7PUbmoUj7hNky7AcbRKt8d`): tokens, typography, shadows, icons, components and app shell blocks.
 
 The folder is self-contained: copy `src/mindra-ui/` into another React project and it works as is.
 
@@ -19,6 +19,8 @@ mindra-ui/
 │                   Tabs (block / line), Tooltip, Dialog, Callout, Skeleton,
 │                   DataGrid (cells, editable cells, tree cell, row selection, totals),
 │                   GridToolbar, Pagination, RecordCard
+├── blocks/         app shell: Sidebar (+ SidebarItem, SidebarDrawer), AppHeader (+ entity, data year,
+│                   search, avatar), KpiTile, FormFooter — router-agnostic (linkComponent)
 ├── hooks/          useControllableState
 ├── utils/          cn, vi-VN number and date format, accent-insensitive search
 └── playground/     dev-only page listing every token and icon (its own Vite app)

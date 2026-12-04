@@ -1,3 +1,4 @@
+export * from './blocks-section';
 export * from './color-sections';
 export * from './component-demos';
 export * from './components-section';

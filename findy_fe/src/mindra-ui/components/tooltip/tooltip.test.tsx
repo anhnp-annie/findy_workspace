@@ -34,4 +34,19 @@ describe('Tooltip', () => {
     await userEvent.keyboard('{Escape}');
     expect([shown, screen.getByRole('tooltip', { hidden: true }).hidden]).toEqual([false, true]);
   });
+
+  it('can sit on the right of its trigger (collapsed sidebar)', () => {
+    const { container } = render(
+      <>
+        <Tooltip content="A">
+          <button type="button">a</button>
+        </Tooltip>
+        <Tooltip content="B" side="right">
+          <button type="button">b</button>
+        </Tooltip>
+      </>,
+    );
+    const [top, right] = [...container.querySelectorAll('[role="tooltip"]')];
+    expect(right?.className).not.toBe(top?.className);
+  });
 });

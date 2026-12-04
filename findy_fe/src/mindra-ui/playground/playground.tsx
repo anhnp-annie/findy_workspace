@@ -1,6 +1,7 @@
 import { getPlaygroundView } from './playground-view';
 import styles from './playground.module.css';
 import {
+  BlocksSection,
   BorderWidthSection,
   ComponentsSection,
   IconSection,
@@ -23,6 +24,7 @@ export const Playground = () => (
       <ThemeToggle />
     </header>
     <main className={styles.main}>
+      <BlocksSection />
       <ComponentsSection />
       <PrimitivesSection groups={view.primitiveGroups} />
       <SemanticSection colors={view.semanticColors} />

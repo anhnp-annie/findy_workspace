@@ -3,6 +3,7 @@ import { useId } from 'react';
 import { cn } from '../../utils';
 import { DialogContext, useDialogContext } from './dialog-context';
 import styles from './dialog.module.css';
+import { showAsModal } from './show-as-modal';
 
 import type { ComponentProps, SyntheticEvent } from 'react';
 
@@ -10,13 +11,6 @@ type TDialogProps = Omit<ComponentProps<'dialog'>, 'open'> & {
   open: boolean;
   /** Called with `false` on Escape; the caller closes the dialog by setting `open`. */
   onOpenChange: (open: boolean) => void;
-};
-
-/** Opens the native dialog as a modal: focus stays inside and returns to the opener on close. */
-const showAsModal = (node: HTMLDialogElement | null) => {
-  if (!node) return undefined;
-  if (!node.open) node.showModal();
-  return () => node.close();
 };
 
 /** Figma "Dialog": modal with header (title, description), content and footer actions. */

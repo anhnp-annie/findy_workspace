@@ -1,5 +1,5 @@
-import { Skeleton } from '@/components/ui';
 import { cn } from '@/lib/utils';
+import { Skeleton } from '@mindra-ui';
 
 import styles from './list-skeleton.module.css';
 

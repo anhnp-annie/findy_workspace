@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
-import { buttonVariants } from '@/components/ui';
+import { buttonVariants } from '@mindra-ui';
 
 import { LOGIN_PATH } from '../config';
 import { useSessionQuery } from '../hooks';

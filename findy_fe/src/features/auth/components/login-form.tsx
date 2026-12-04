@@ -3,8 +3,8 @@ import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
 
-import { Button, Field, FieldError, FieldGroup, FieldLabel, Input } from '@/components/ui';
 import { isApiError } from '@/lib';
+import { Button, Field, FieldError, FieldGroup, FieldLabel, Input } from '@mindra-ui';
 
 import { AFTER_LOGIN_PATH } from '../config';
 import { useLoginMutation } from '../hooks';

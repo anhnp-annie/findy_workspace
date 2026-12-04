@@ -1,5 +1,5 @@
-import { Button } from '@/components/ui';
 import { LOCALES, useLocale } from '@/i18n';
+import { Button } from '@mindra-ui';
 
 import styles from './locale-switcher.module.css';
 

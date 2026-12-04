@@ -4,22 +4,16 @@
 }
 
 .select {
-  width: 100%;
-  height: 2rem;
-  padding: 0.25rem 2rem 0.25rem 0.625rem;
-  border: 1px solid var(--mindra-input);
-  border-radius: var(--mindra-input-radius);
-  background: transparent;
-  font-size: 0.875rem;
+  composes: input from '../input/input.module.css';
+  padding-right: calc(var(--mindra-input-padding-x) * 2 + var(--mindra-grid-icon-size));
   appearance: none;
+  cursor: pointer;
 }
 
 .icon {
   position: absolute;
   top: 50%;
-  right: 0.625rem;
-  width: 1rem;
-  height: 1rem;
+  right: var(--mindra-input-padding-x);
   translate: 0 -50%;
   color: var(--mindra-muted-foreground);
   pointer-events: none;

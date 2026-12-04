@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
-import { Input } from '@/components/ui';
+import { Input } from '@mindra-ui';
 
 import { PRODUCT_TEXT_MAX_LENGTH } from '../api';
 import { useProductFilter } from '../hooks';

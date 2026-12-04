@@ -1,13 +1,13 @@
-import { cn } from '@/lib/utils';
-
+import { cn } from '../../utils';
 import styles from './card.module.css';
 
 import type { ComponentProps } from 'react';
 
 type TDivProps = ComponentProps<'div'>;
 
-export const Card = ({ className, size, ...props }: TDivProps & { size?: 'default' | 'sm' }) => (
-  <div className={cn(styles.card, size === 'sm' && styles.sm, className)} {...props} />
+/** Figma "Card": header (title, description, optional action) and content. */
+export const Card = ({ className, ...props }: TDivProps) => (
+  <div className={cn(styles.card, className)} {...props} />
 );
 
 export const CardHeader = ({ className, ...props }: TDivProps) => (
@@ -22,6 +22,7 @@ export const CardDescription = ({ className, ...props }: TDivProps) => (
   <div className={cn(styles.description, className)} {...props} />
 );
 
+/** Sits at the top right of the header, next to the title. */
 export const CardAction = ({ className, ...props }: TDivProps) => (
   <div className={cn(styles.action, className)} {...props} />
 );

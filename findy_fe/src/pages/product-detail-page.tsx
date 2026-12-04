@@ -2,9 +2,9 @@ import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 
 import { NotFoundState, PageTitle } from '@/components/common';
-import { buttonVariants, Skeleton } from '@/components/ui';
 import { ProductStatusBadge, useProductQuery } from '@/features/product';
 import { isApiError } from '@/lib';
+import { buttonVariants, Skeleton } from '@mindra-ui';
 
 import styles from './pages.module.css';
 

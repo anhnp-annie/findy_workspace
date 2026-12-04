@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
 import { PageTitle } from '@/components/common';
-import { buttonVariants } from '@/components/ui';
+import { buttonVariants } from '@mindra-ui';
 
 import styles from './pages.module.css';
 

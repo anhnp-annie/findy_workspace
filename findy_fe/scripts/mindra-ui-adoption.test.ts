@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
 const root = path.resolve(import.meta.dirname, '..');
@@ -56,6 +56,17 @@ describe('app styles use mindra-ui', () => {
       '@fontsource-variable/inter',
       '@fontsource-variable/roboto-mono',
     ]);
+  });
+
+  it('builds the UI only from mindra-ui: the old src/components/ui primitives are gone', () => {
+    const sources = listFiles(srcDir).filter((file) => /\.tsx?$/.test(file));
+    const oldImports = sources
+      .filter((file) => readFileSync(file, 'utf8').includes("from '@/components/ui'"))
+      .map((file) => path.relative(root, file));
+    expect({
+      oldImports,
+      oldFolder: existsSync(path.join(srcDir, 'components', 'ui')),
+    }).toEqual({ oldImports: [], oldFolder: false });
   });
 
   it('imports the mindra-ui stylesheet from the app entry', () => {

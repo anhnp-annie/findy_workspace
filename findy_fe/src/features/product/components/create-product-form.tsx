@@ -3,6 +3,7 @@ import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 
+import { isApiError } from '@/lib';
 import {
   Button,
   Field,
@@ -10,10 +11,9 @@ import {
   FieldGroup,
   FieldLabel,
   Input,
-  NativeSelect,
-  NativeSelectOption,
-} from '@/components/ui';
-import { isApiError } from '@/lib';
+  Select,
+  SelectOption,
+} from '@mindra-ui';
 
 import { PRODUCT_TEXT_MAX_LENGTH } from '../api';
 import { useCreateProductMutation } from '../hooks';
@@ -76,13 +76,13 @@ export const CreateProductForm = () => {
         </Field>
         <Field>
           <FieldLabel htmlFor="product-status">{t('form.status')}</FieldLabel>
-          <NativeSelect id="product-status" {...register('status')}>
+          <Select id="product-status" {...register('status')}>
             {Object.values(EProductStatus).map((status) => (
-              <NativeSelectOption key={status} value={status}>
+              <SelectOption key={status} value={status}>
                 {t(`status.${status}`)}
-              </NativeSelectOption>
+              </SelectOption>
             ))}
-          </NativeSelect>
+          </Select>
         </Field>
         {error ? (
           <FieldError>{t(isApiError(error, 403) ? 'form.forbidden' : 'form.error')}</FieldError>

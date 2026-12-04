@@ -1,8 +1,8 @@
 import { useTranslation } from 'react-i18next';
 
 import { PageTitle } from '@/components/common';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui';
 import { LoginForm } from '@/features/auth';
+import { Card, CardContent, CardHeader, CardTitle } from '@mindra-ui';
 
 import styles from './pages.module.css';
 

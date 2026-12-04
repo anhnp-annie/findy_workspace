@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 
 import { useTranslation } from 'react-i18next';
 
-import { Button, GridIcon, ListIcon } from '@/components/ui';
+import { Button, GridIcon, ListIcon } from '@mindra-ui';
 
 import { useProductUiStore } from '../store';
 

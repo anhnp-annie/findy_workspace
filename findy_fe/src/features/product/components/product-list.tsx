@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
-import { Button, Card, CardAction, CardDescription, CardHeader, CardTitle } from '@/components/ui';
+import { Button, Card, CardAction, CardDescription, CardHeader, CardTitle } from '@mindra-ui';
 
 import { useProductFilter, useProductsQuery } from '../hooks';
 import { useProductUiStore } from '../store';
@@ -29,7 +29,7 @@ export const ProductList = () => {
       <ul className={viewMode === 'grid' ? styles.grid : styles.list}>
         {data.items.map((product) => (
           <li key={product.id}>
-            <Card size="sm">
+            <Card>
               <CardHeader>
                 <CardTitle>
                   <Link className={styles.link} to={`/products/${product.id}`}>

@@ -1,7 +1,7 @@
 # mindra-ui
 
 Internal UI library built from the Figma design system **[DS] Kế toán — Ocean**
-(fileKey `7PUbmoUj7hNky7AcbRKt8d`). Tokens, typography, shadows and icons today; components follow.
+(fileKey `7PUbmoUj7hNky7AcbRKt8d`): tokens, typography, shadows, icons and components.
 
 The folder is self-contained: copy `src/mindra-ui/` into another React project and it works as is.
 
@@ -14,6 +14,8 @@ mindra-ui/
 ├── scripts/        generators (Node ≥ 24 runs the .ts files directly)
 ├── styles/         index.css (entry), tokens/*.css and typography.css (generated), base.css
 ├── icons/          icon.tsx (base) + one generated file per Figma icon
+├── components/     Button (+ buttonVariants for links), Input, Field, Card, Badge, Select, Skeleton
+├── utils/          internal helpers (cn)
 └── playground/     dev-only page listing every token and icon (its own Vite app)
 ```
 

@@ -12,11 +12,11 @@ cp .env.example .env
 docker compose up -d        # chạy ở thư mục gốc monorepo: Postgres + Redis + Mailpit (mail: http://localhost:8025)
 pnpm install
 pnpm db:deploy              # áp migration
-pnpm db:seed                # tạo admin (SEED_ADMIN_EMAIL / SEED_ADMIN_PASSWORD)
+pnpm db:seed                # tạo admin (SEED_ADMIN_EMAIL / SEED_ADMIN_PASSWORD), sản phẩm mẫu nếu SEED_SAMPLE_PRODUCTS=true
 pnpm start:dev
 ```
-- API: `http://localhost:3000/api/v1/...` (health: `/api/health`)
-- Swagger: `http://localhost:3000/docs` (tắt ở production)
+- API: `http://localhost:4000/api/v1/...` (health: `/api/health`)
+- Swagger: `http://localhost:4000/docs` (tắt ở production)
 
 Chạy e2e cần DB `findy_test` và Redis (e2e dùng `redis://localhost:6379/1`, sẽ bị `FLUSHDB`):
 ```bash
@@ -59,6 +59,8 @@ Mỗi module trong `modules/<tên>/` gồm: `*.module.ts`, `*.controller.ts`, `*
 | `POST /api/v1/auth/register/request-otp`, `/register`, `/login`, `/refresh` | public |
 | `POST /api/v1/auth/logout`, `GET /api/v1/auth/me` | đã đăng nhập |
 | `/api/v1/users` (CRUD, phân trang `?page=&limit=`) | ADMIN |
+| `GET /api/v1/products?page=&limit=&q=`, `GET /api/v1/products/:id` | public |
+| `POST /api/v1/products` `{ name, price, status? }` | ADMIN |
 | `GET /api/health` | public |
 
 Đăng ký theo 2 bước: `register/request-otp` `{ email }` gửi mã OTP 6 số qua mail (email đã đăng ký thì trả 409), rồi `register` `{ email, password, name, otp }` mới tạo tài khoản và trả token. OTP hạn 10 phút, dùng một lần, tối đa 5 lần nhập sai, gửi lại cách nhau 60 giây. Cấu hình SMTP bằng `MAIL_*`.

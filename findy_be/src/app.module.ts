@@ -11,6 +11,7 @@ import { DatabaseModule } from './database/database.module';
 import { MailModule } from './mail/mail.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { HealthModule } from './modules/health/health.module';
+import { ProductsModule } from './modules/products/products.module';
 import { UsersModule } from './modules/users/users.module';
 import { REDIS_CLIENT } from './redis/redis.constants';
 import { RedisModule } from './redis/redis.module';
@@ -58,6 +59,7 @@ import { RedisModule } from './redis/redis.module';
     HealthModule,
     UsersModule,
     AuthModule,
+    ProductsModule,
   ],
 })
 export class AppModule {}

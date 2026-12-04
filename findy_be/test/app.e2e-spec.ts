@@ -52,11 +52,13 @@ describe('App (e2e)', () => {
 
   beforeEach(async () => {
     sentMails = [];
+    await prisma.product.deleteMany();
     await prisma.user.deleteMany();
     await redis.flushdb();
   });
 
   afterAll(async () => {
+    await prisma.product.deleteMany();
     await prisma.user.deleteMany();
     await app.close();
   });
@@ -292,6 +294,93 @@ describe('App (e2e)', () => {
       expect(
         (created.body as IBody<{ emailVerifiedAt: string | null }>).data.emailVerifiedAt,
       ).not.toBeNull();
+    });
+  });
+
+  describe('products', () => {
+    interface IProductData {
+      id: string;
+      name: string;
+      price: number;
+      status: string;
+    }
+
+    const adminToken = async (): Promise<string> => {
+      await prisma.user.create({
+        data: {
+          email: 'admin@example.com',
+          name: 'Admin',
+          role: Role.ADMIN,
+          emailVerifiedAt: new Date(),
+          passwordHash: await argon2.hash('Admin12345'),
+        },
+      });
+      const login = await request(server)
+        .post('/api/v1/auth/login')
+        .send({ email: 'admin@example.com', password: 'Admin12345' })
+        .expect(200);
+      return (login.body as IBody<IAuthData>).data.accessToken;
+    };
+
+    const createProduct = (token: string, body: object): request.Test =>
+      request(server).post('/api/v1/products').set('Authorization', `Bearer ${token}`).send(body);
+
+    it('only lets an admin create', async () => {
+      const body = { name: 'Coffee', price: 12.5 };
+      await request(server).post('/api/v1/products').send(body).expect(401);
+      const { accessToken } = await registerAndLogin();
+      await createProduct(accessToken, body).expect(403);
+
+      const res = await createProduct(await adminToken(), body).expect(201);
+      expect((res.body as IBody<IProductData>).data).toMatchObject({
+        name: 'Coffee',
+        price: 12.5,
+        status: 'DRAFT',
+      });
+    });
+
+    it('validates the payload', async () => {
+      const token = await adminToken();
+      await createProduct(token, { name: ' a ', price: 1 }).expect(400);
+      await createProduct(token, { name: 'Tea', price: 0 }).expect(400);
+      await createProduct(token, { name: 'Tea', price: 1.005 }).expect(400);
+      await createProduct(token, { name: 'Tea', price: 1e12 }).expect(400);
+      await createProduct(token, { name: 'Tea', price: 1, status: 'SOLD' }).expect(400);
+      await createProduct(token, { name: 'Tea', price: 1, id: 'mine' }).expect(400);
+      expect(await prisma.product.count()).toBe(0);
+    });
+
+    it('lists publicly, newest first, with search and pagination', async () => {
+      const token = await adminToken();
+      for (const name of ['Green tea', 'Black tea', 'Coffee']) {
+        await createProduct(token, { name, price: 5 }).expect(201);
+      }
+
+      const page = await request(server).get('/api/v1/products?page=1&limit=2&q=').expect(200);
+      const first = page.body as IBody<IProductData[]>;
+      expect(first.data.map((item) => item.name)).toEqual(['Coffee', 'Black tea']);
+      expect(first.meta).toMatchObject({ page: 1, limit: 2, total: 3, totalPages: 2 });
+
+      const found = await request(server).get('/api/v1/products?q=TEA').expect(200);
+      expect((found.body as IBody).meta?.total).toBe(2);
+      const wildcard = await request(server).get('/api/v1/products?q=%25').expect(200);
+      expect((wildcard.body as IBody).meta?.total).toBe(0);
+
+      await request(server).get('/api/v1/products?limit=101').expect(400);
+      await request(server)
+        .get(`/api/v1/products?q=${'x'.repeat(101)}`)
+        .expect(400);
+    });
+
+    it('returns one product publicly, 404 when unknown and 400 for a malformed id', async () => {
+      const created = await createProduct(await adminToken(), { name: 'Cake', price: 3 });
+      const { id } = (created.body as IBody<IProductData>).data;
+      const res = await request(server).get(`/api/v1/products/${id}`).expect(200);
+      expect((res.body as IBody<IProductData>).data.price).toBe(3);
+      await request(server)
+        .get('/api/v1/products/00000000-0000-4000-8000-000000000000')
+        .expect(404);
+      await request(server).get('/api/v1/products/does-not-exist').expect(400);
     });
   });
 });

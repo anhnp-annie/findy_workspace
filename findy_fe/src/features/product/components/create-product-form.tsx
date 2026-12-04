@@ -1,9 +1,7 @@
-'use client';
-
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router';
 
 import {
   Button,
@@ -15,10 +13,13 @@ import {
   NativeSelect,
   NativeSelectOption,
 } from '@/components/ui';
+import { isApiError } from '@/lib';
 
+import { PRODUCT_TEXT_MAX_LENGTH } from '../api';
 import { useCreateProductMutation } from '../hooks';
 import { createProductSchema } from '../schemas';
 import { EProductStatus } from '../types';
+import styles from './create-product-form.module.css';
 
 import type { TCreateProductInput } from '../schemas';
 import type { IProduct } from '../types';
@@ -27,8 +28,8 @@ const MIN_NAME_LENGTH = 2;
 
 export const CreateProductForm = () => {
   const { t } = useTranslation(['product', 'common']);
-  const router = useRouter();
-  const { mutate, isPending, isError } = useCreateProductMutation();
+  const navigate = useNavigate();
+  const { mutate, isPending, error } = useCreateProductMutation();
   const {
     register,
     handleSubmit,
@@ -40,7 +41,9 @@ export const CreateProductForm = () => {
 
   const handleCreateProduct = (values: TCreateProductInput): void => {
     mutate(values, {
-      onSuccess: (product: IProduct) => router.push(`/products/${product.id}`),
+      onSuccess: (product: IProduct) => {
+        void navigate(`/products/${product.id}`);
+      },
     });
   };
 
@@ -48,11 +51,16 @@ export const CreateProductForm = () => {
     message ? t(message, { ns: 'common', count: MIN_NAME_LENGTH }) : '';
 
   return (
-    <form noValidate className="max-w-md" onSubmit={handleSubmit(handleCreateProduct)}>
+    <form noValidate className={styles.form} onSubmit={handleSubmit(handleCreateProduct)}>
       <FieldGroup>
         <Field data-invalid={Boolean(errors.name)}>
           <FieldLabel htmlFor="product-name">{t('form.name')}</FieldLabel>
-          <Input aria-invalid={Boolean(errors.name)} id="product-name" {...register('name')} />
+          <Input
+            aria-invalid={Boolean(errors.name)}
+            id="product-name"
+            maxLength={PRODUCT_TEXT_MAX_LENGTH}
+            {...register('name')}
+          />
           {errors.name ? <FieldError>{getErrorText(errors.name.message)}</FieldError> : null}
         </Field>
         <Field data-invalid={Boolean(errors.price)}>
@@ -76,7 +84,9 @@ export const CreateProductForm = () => {
             ))}
           </NativeSelect>
         </Field>
-        {isError ? <FieldError>{t('form.error')}</FieldError> : null}
+        {error ? (
+          <FieldError>{t(isApiError(error, 403) ? 'form.forbidden' : 'form.error')}</FieldError>
+        ) : null}
         <Button disabled={isPending} type="submit">
           {isPending ? t('form.submitting') : t('form.submit')}
         </Button>

@@ -60,7 +60,7 @@ describe('apiClient', () => {
   });
 
   it('does not try to refresh when the login itself returns 401', async () => {
-    const refresh = jest.fn();
+    const refresh = vi.fn();
     server.use(
       http.post('*/api/auth/login', () => HttpResponse.json({}, { status: 401 })),
       http.post('*/api/auth/refresh', () => {
@@ -83,5 +83,15 @@ describe('apiClient', () => {
       ),
     );
     await expect(apiClient('/things')).resolves.toEqual([{ id: 1 }]);
+  });
+
+  it('keeps the pagination meta of a list response', async () => {
+    const meta = { page: 1, limit: 5, total: 1, totalPages: 1 };
+    server.use(
+      http.get('*/api/backend/paged', () =>
+        HttpResponse.json({ success: true, data: [{ id: 1 }], meta }),
+      ),
+    );
+    await expect(apiClient('/paged')).resolves.toEqual({ items: [{ id: 1 }], meta });
   });
 });

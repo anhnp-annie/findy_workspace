@@ -10,8 +10,15 @@
     "viewGrid": "Dạng lưới",
     "viewList": "Dạng danh sách"
   },
-  "detail": { "price": "Giá", "status": "Trạng thái", "back": "Quay lại danh sách" },
-  "status": { "active": "Đang bán", "draft": "Nháp" },
+  "detail": {
+    "price": "Giá",
+    "status": "Trạng thái",
+    "back": "Quay lại danh sách"
+  },
+  "status": {
+    "ACTIVE": "Đang bán",
+    "DRAFT": "Nháp"
+  },
   "form": {
     "title": "Thêm sản phẩm",
     "name": "Tên sản phẩm",
@@ -19,6 +26,7 @@
     "status": "Trạng thái",
     "submit": "Lưu",
     "submitting": "Đang lưu…",
-    "error": "Không lưu được sản phẩm"
+    "error": "Không lưu được sản phẩm",
+    "forbidden": "Chỉ quản trị viên mới được thêm sản phẩm"
   }
 }

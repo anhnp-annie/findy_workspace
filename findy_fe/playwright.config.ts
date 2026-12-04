@@ -1,8 +1,10 @@
-import { loadEnvConfig } from '@next/env';
 import { defineConfig, devices } from '@playwright/test';
+import { loadEnv } from 'vite';
 
-// Same .env files as Next.js, so specs can read E2E_USER_* (backend test account).
-loadEnvConfig(process.cwd());
+// Same .env files as Vite, so specs can read E2E_USER_* (backend test account).
+Object.entries(loadEnv('development', process.cwd(), '')).forEach(([name, value]) => {
+  process.env[name] ??= value;
+});
 
 const PORT = 3100;
 const BASE_URL = `http://localhost:${PORT}`;
@@ -23,7 +25,9 @@ export default defineConfig({
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: {
     // CI tests the production build; locally the dev server gives faster feedback.
-    command: isCI ? `npm run build && npm run start -- -p ${PORT}` : `npm run dev -- -p ${PORT}`,
+    command: isCI
+      ? `npm run build && PORT=${PORT} npm run start`
+      : `npm run dev -- --port ${PORT} --strictPort`,
     url: `${BASE_URL}/api/health`,
     reuseExistingServer: !isCI,
     timeout: 180_000,

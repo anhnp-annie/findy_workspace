@@ -15,7 +15,7 @@ describe('ProductList', () => {
   it('shows the empty state when no products match', async () => {
     server.use(
       http.get('*/products', () =>
-        HttpResponse.json({ items: [], page: 1, pageSize: 5, total: 0 }),
+        HttpResponse.json({ items: [], meta: { page: 1, limit: 5, total: 0, totalPages: 0 } }),
       ),
     );
     renderWithProviders(<ProductList />);
@@ -27,7 +27,10 @@ describe('ProductList', () => {
     server.use(
       http.get('*/products', ({ request }) => {
         requestedPage = new URL(request.url).searchParams.get('page');
-        return HttpResponse.json({ items: [], page: 2, pageSize: 5, total: 0 });
+        return HttpResponse.json({
+          items: [],
+          meta: { page: 2, limit: 5, total: 0, totalPages: 0 },
+        });
       }),
     );
     renderWithProviders(<ProductList />, { searchParams: '?page=2' });

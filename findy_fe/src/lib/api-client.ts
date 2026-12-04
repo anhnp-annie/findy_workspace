@@ -7,10 +7,16 @@ const send = async (url: string, init?: RequestInit): Promise<Response> =>
 
 let refreshInFlight: Promise<boolean> | null = null;
 
+const requestRefresh = async (): Promise<boolean> =>
+  (await send(BFF_AUTH_ENDPOINTS.refresh, { method: 'POST', body: '{}' })).ok;
+
+/** Tabs share the cookies, so they take turns (Web Locks, where the browser has it). */
+const requestRefreshExclusively = async (): Promise<boolean> =>
+  'locks' in navigator ? navigator.locks.request('auth-refresh', requestRefresh) : requestRefresh();
+
 /** One refresh at a time: refresh tokens are single-use, so concurrent 401s share one rotation. */
 const refreshSession = async (): Promise<boolean> => {
-  refreshInFlight ??= send(BFF_AUTH_ENDPOINTS.refresh, { method: 'POST', body: '{}' })
-    .then((response) => response.ok)
+  refreshInFlight ??= requestRefreshExclusively()
     .catch(() => false)
     .finally(() => {
       refreshInFlight = null;
@@ -18,7 +24,7 @@ const refreshSession = async (): Promise<boolean> => {
   return refreshInFlight;
 };
 
-/** Browser → this app's own Route Handlers (login, logout). No refresh-and-retry. */
+/** Browser → this app's own server (login, logout). No refresh-and-retry. */
 export const bffClient = async <TResponse>(url: string, init?: RequestInit): Promise<TResponse> =>
   readResponse<TResponse>(await send(url, init));
 

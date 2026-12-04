@@ -7,9 +7,6 @@ import { renderWithProviders } from '@/test-utils';
 
 import { LocaleSwitcher } from './locale-switcher';
 
-const mockRefresh = jest.fn();
-jest.mock('next/navigation', () => ({ useRouter: () => ({ refresh: mockRefresh }) }));
-
 const HomeLabel = () => {
   const { t } = useTranslation('common');
   return <p>{t('nav.home')}</p>;
@@ -27,7 +24,6 @@ const renderSwitcher = () =>
 
 describe('LocaleSwitcher', () => {
   beforeEach(() => {
-    mockRefresh.mockClear();
     document.cookie = 'NEXT_LOCALE=; Max-Age=0; Path=/';
   });
 
@@ -42,13 +38,10 @@ describe('LocaleSwitcher', () => {
     expect(await screen.findByText('Trang chủ')).toBeInTheDocument();
   });
 
-  it('persists the choice, updates <html lang> and refreshes Server Components', async () => {
+  it('persists the choice and updates <html lang>', async () => {
     renderSwitcher();
     await userEvent.click(screen.getByRole('button', { name: 'vi' }));
-    await waitFor(() => expect(mockRefresh).toHaveBeenCalledTimes(1));
-    expect({ cookie: document.cookie, lang: document.documentElement.lang }).toEqual({
-      cookie: expect.stringContaining('NEXT_LOCALE=vi'),
-      lang: 'vi',
-    });
+    await waitFor(() => expect(document.documentElement.lang).toBe('vi'));
+    expect(document.cookie).toContain('NEXT_LOCALE=vi');
   });
 });

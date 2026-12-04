@@ -1,11 +1,8 @@
-'use client';
-
 import { useEffect } from 'react';
 
-import { LayoutGridIcon, ListIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
-import { Button } from '@/components/ui';
+import { Button, GridIcon, ListIcon } from '@/components/ui';
 
 import { useProductUiStore } from '../store';
 
@@ -22,7 +19,7 @@ export const ViewModeToggle = () => {
 
   return (
     <Button onClick={() => setViewMode(isGrid ? 'list' : 'grid')} size="sm" variant="outline">
-      {isGrid ? <ListIcon /> : <LayoutGridIcon />}
+      {isGrid ? <ListIcon /> : <GridIcon />}
       {isGrid ? t('list.viewList') : t('list.viewGrid')}
     </Button>
   );

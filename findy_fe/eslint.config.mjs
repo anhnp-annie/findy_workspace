@@ -11,12 +11,11 @@ const jsConfig = [
   rules.base.importsStrict,
 ];
 
-const nextConfig = [
+const reactConfig = [
   plugins.react,
   plugins.reactHooks,
   plugins.reactA11y,
-  plugins.next,
-  ...configs.next.recommended,
+  ...configs.react.recommended,
   rules.react.strict,
 ];
 
@@ -24,7 +23,7 @@ const typescriptConfig = [
   plugins.typescriptEslint,
   ...configs.base.typescript,
   rules.typescript.typescriptEslintStrict,
-  ...configs.next.typescript,
+  ...configs.react.typescript,
 ];
 
 const projectRules = {
@@ -41,6 +40,8 @@ const projectRules = {
     'no-void': ['error', { allowAsStatement: true }],
     'import-x/prefer-default-export': 'off',
     'import-x/no-default-export': 'off',
+    // The automatic JSX runtime needs no React import.
+    'react/react-in-jsx-scope': 'off',
     'react/require-default-props': 'off',
     'react/jsx-props-no-spreading': 'off',
     // Return types of components / TanStack helpers are inferred; params stay typed via `strict`.
@@ -68,28 +69,14 @@ const testRules = {
   files: [
     '**/*.test.ts',
     '**/*.test.tsx',
-    'jest.setup.ts',
+    'vitest.setup.ts',
+    '__mocks__/**',
     'src/test-utils/**',
     'e2e/**',
     'playwright.config.ts',
   ],
   rules: {
     'import-x/no-extraneous-dependencies': ['error', { devDependencies: true }],
-  },
-};
-
-/** shadcn/ui components are generated (`npx shadcn add`): relax style-only rules so updates stay clean. */
-const shadcnUi = {
-  name: 'project/shadcn-ui',
-  files: ['src/components/ui/**/*.tsx'],
-  rules: {
-    'react/function-component-definition': 'off',
-    'react/jsx-sort-props': 'off',
-    'react/jsx-no-leaked-render': 'off',
-    'react/no-array-index-key': 'off',
-    'jsx-a11y/label-has-associated-control': 'off',
-    'import-x/no-namespace': 'off',
-    'import-x/order': 'off',
   },
 };
 
@@ -109,15 +96,14 @@ const configFiles = {
 };
 
 export default defineConfig([
-  globalIgnores(['.next/**', 'out/**', 'build/**', 'coverage/**', 'next-env.d.ts', '.claude/**']),
+  globalIgnores(['dist/**', 'coverage/**', '.claude/**']),
   ...jsConfig,
-  ...nextConfig,
+  ...reactConfig,
   ...typescriptConfig,
   projectRules,
   typedRules,
   testRules,
   configFiles,
   nodeScripts,
-  shadcnUi,
   prettierConfig,
 ]);

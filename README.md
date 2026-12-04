@@ -5,7 +5,7 @@ Monorepo gồm backend và frontend của Findy.
 | Thư mục | Mô tả | Package manager | Node |
 | --- | --- | --- | --- |
 | [`findy_be/`](findy_be) | Backend NestJS + Prisma + Redis | pnpm | 22 |
-| [`findy_fe/`](findy_fe) | Frontend Next.js (App Router) | npm | 24 |
+| [`findy_fe/`](findy_fe) | Frontend React (Vite) + server Node nhỏ cho `/api/*` | npm | 24 |
 
 Mỗi thư mục là một project độc lập (có `package.json`, lockfile, ESLint, Prettier, Dockerfile riêng). Xem README trong từng thư mục để biết cách chạy.
 

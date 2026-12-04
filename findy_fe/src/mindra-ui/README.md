@@ -16,7 +16,9 @@ mindra-ui/
 ├── icons/          icon.tsx (base) + one generated file per Figma icon
 ├── components/     Button (+ buttonVariants), IconButton, SplitButton, Input, NumberInput, DateInput,
 │                   Lookup, Select, Field (vertical / horizontal), Checkbox, Switch, Badge, Card,
-│                   Tabs (block / line), Tooltip, Dialog, Callout, Skeleton
+│                   Tabs (block / line), Tooltip, Dialog, Callout, Skeleton,
+│                   DataGrid (cells, editable cells, tree cell, row selection, totals),
+│                   GridToolbar, Pagination, RecordCard
 ├── hooks/          useControllableState
 ├── utils/          cn, vi-VN number and date format, accent-insensitive search
 └── playground/     dev-only page listing every token and icon (its own Vite app)

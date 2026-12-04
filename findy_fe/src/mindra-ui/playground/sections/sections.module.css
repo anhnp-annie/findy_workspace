@@ -178,3 +178,15 @@
 .voucher {
   max-width: var(--mindra-dialog-max-width);
 }
+
+.gridFrame {
+  border: var(--mindra-border-width-1) solid var(--mindra-border);
+  border-radius: var(--mindra-radius-lg);
+}
+
+.recordCards {
+  max-width: var(--mindra-container-max-width);
+  border: var(--mindra-border-width-1) solid var(--mindra-border);
+  border-radius: var(--mindra-radius-lg);
+  overflow: hidden;
+}

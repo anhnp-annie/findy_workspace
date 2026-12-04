@@ -119,4 +119,31 @@ describe('Lookup', () => {
       onQueryChange.mock.lastCall,
     ]).toEqual(['Đang tìm…', [], ['mi']]);
   });
+
+  it('still runs the keyboard handling when the caller adds its own onKeyDown', async () => {
+    const seen: boolean[] = [];
+    render(
+      <Lookup
+        aria-label="TK Có"
+        codeLabel="Mã"
+        emptyText="Không có kết quả"
+        nameLabel="Tên"
+        onKeyDown={(event) => seen.push(event.defaultPrevented)}
+        options={ACCOUNTS}
+      />,
+    );
+    screen.getByRole('combobox', { name: 'TK Có' }).focus();
+    await userEvent.keyboard('{ArrowDown}{Escape}');
+    expect([screen.queryByRole('listbox'), seen]).toEqual([null, [true, true]]);
+  });
+
+  it('keeps the typed text when the field is clicked again', async () => {
+    renderLookup();
+    await userEvent.type(getInput(), 'tien');
+    await userEvent.click(getInput());
+    expect([getInput(), screen.getByRole('listbox')]).toEqual([
+      expect.objectContaining({ value: 'tien' }),
+      expect.anything(),
+    ]);
+  });
 });

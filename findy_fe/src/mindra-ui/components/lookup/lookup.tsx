@@ -51,6 +51,8 @@ export const Lookup = ({
   filterOption,
   className,
   onBlur,
+  onClick,
+  onKeyDown,
   ...props
 }: TLookupProps) => {
   const listboxId = useId();
@@ -103,6 +105,8 @@ export const Lookup = ({
     } else if (event.key === 'Tab') {
       close();
     }
+    // The caller runs after the lookup and can skip keys it handled (event.defaultPrevented).
+    onKeyDown?.(event);
   };
 
   const status = isLoading ? loadingText : visible.length === 0 && emptyText;
@@ -116,7 +120,6 @@ export const Lookup = ({
         aria-expanded={isOpen}
         autoComplete="off"
         className={groupStyles.control}
-        onClick={() => (isOpen ? close() : open())}
         onKeyDown={handleKeyDown}
         role="combobox"
         value={query ?? selected?.code ?? ''}
@@ -129,6 +132,11 @@ export const Lookup = ({
           setActiveIndex(0);
           setIsOpen(true);
           onQueryChange?.(event.target.value);
+        }}
+        onClick={(event) => {
+          // Opens only: clicking again must not throw away what is being typed.
+          if (!isOpen) open();
+          onClick?.(event);
         }}
         {...props}
       />

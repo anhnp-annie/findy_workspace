@@ -1,22 +1,6 @@
 import { DateInput, Field, FieldGroup, FieldLabel, Lookup, NumberInput } from '../../components';
+import { ACCOUNTS, PARTNERS } from '../sample-data';
 import styles from './sections.module.css';
-
-import type { ILookupOption } from '../../components';
-
-const PARTNERS: ILookupOption[] = [
-  { value: 'ncc001', code: 'NCC001', name: 'Công ty TNHH Văn phòng phẩm Minh An' },
-  { value: 'ncc002', code: 'NCC002', name: 'Công ty CP Thiết bị Đông Á' },
-  { value: 'kh001', code: 'KH001', name: 'Công ty TNHH Thương mại Hoà Bình' },
-  { value: 'nv001', code: 'NV001', name: 'Nguyễn Văn Bình' },
-];
-
-const ACCOUNTS: ILookupOption[] = [
-  { value: '1111', code: '1111', name: 'Tiền Việt Nam' },
-  { value: '1121', code: '1121', name: 'Tiền gửi ngân hàng' },
-  { value: '131', code: '131', name: 'Phải thu của khách hàng' },
-  { value: '331', code: '331', name: 'Phải trả cho người bán' },
-  { value: '6422', code: '6422', name: 'Chi phí quản lý doanh nghiệp' },
-];
 
 /** Sample voucher form (Figma "Phiếu chi"): horizontal fields with the entry inputs. */
 export const VoucherDemo = () => (

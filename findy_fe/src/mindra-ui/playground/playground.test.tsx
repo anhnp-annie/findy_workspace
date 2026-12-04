@@ -69,6 +69,34 @@ describe('Playground', () => {
     ]).toHaveLength(3);
   });
 
+  it('shows a voucher list grid with its toolbar and pagination', () => {
+    render(<Playground />);
+    const components = screen.getByRole('region', { name: 'Components' });
+    expect([
+      within(components).getByRole('table', { name: 'Danh sách phiếu chi' }),
+      within(components).getByRole('searchbox', { name: 'Tìm chứng từ' }),
+      within(components).getByRole('button', { name: 'Trang sau' }),
+    ]).toHaveLength(3);
+  });
+
+  it('updates the total when an amount of the voucher lines is edited', async () => {
+    render(<Playground />);
+    const lines = screen.getByRole('table', { name: 'Hạch toán' });
+    await userEvent.click(within(lines).getByRole('button', { name: 'Số tiền: 850.000' }));
+    const amount = within(lines).getByRole('textbox', { name: 'Số tiền' });
+    await userEvent.clear(amount);
+    await userEvent.type(amount, '900000{Enter}');
+    expect(within(lines).getByText('2.500.000')).toBeInTheDocument();
+  });
+
+  it('opens a branch of the chart of accounts', async () => {
+    render(<Playground />);
+    const accounts = screen.getByRole('table', { name: 'Hệ thống tài khoản' });
+    const before = within(accounts).getAllByRole('row').length;
+    await userEvent.click(within(accounts).getByRole('button', { name: 'Tài khoản 112' }));
+    expect(within(accounts).getAllByRole('row').length).toBeGreaterThan(before);
+  });
+
   it('labels each icon with its component name', () => {
     render(<Playground />);
     expect(screen.getByText('BanknoteIcon')).toBeInTheDocument();

@@ -3,7 +3,7 @@
 #   IMAGE_PREFIX=asia-southeast1-docker.pkg.dev/<PROJECT_ID>/findy/     (ends with "/")
 #   POSTGRES_PASSWORD=<letters and digits only>
 #   JWT_ACCESS_SECRET=<>= 32 chars>     JWT_REFRESH_SECRET=<>= 32 chars, different>
-#   optional: IMAGE_TAG (default dev), MAIL_FROM, LOG_LEVEL, NEXT_PUBLIC_APP_URL
+#   optional: IMAGE_TAG (default dev), MAIL_FROM, LOG_LEVEL
 #   docker compose -f docker-compose.dev.yml pull && docker compose -f docker-compose.dev.yml up -d
 services:
   postgres:
@@ -62,7 +62,6 @@ services:
     restart: always
     environment:
       API_URL: http://be:4000/api/v1
-      NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-http://localhost:3000}
       LOG_LEVEL: ${LOG_LEVEL:-info}
     depends_on:
       - be

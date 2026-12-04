@@ -10,8 +10,15 @@
     "viewGrid": "Grid view",
     "viewList": "List view"
   },
-  "detail": { "price": "Price", "status": "Status", "back": "Back to list" },
-  "status": { "active": "Active", "draft": "Draft" },
+  "detail": {
+    "price": "Price",
+    "status": "Status",
+    "back": "Back to list"
+  },
+  "status": {
+    "ACTIVE": "Active",
+    "DRAFT": "Draft"
+  },
   "form": {
     "title": "Add product",
     "name": "Product name",
@@ -19,6 +26,7 @@
     "status": "Status",
     "submit": "Save",
     "submitting": "Saving…",
-    "error": "Could not save the product"
+    "error": "Could not save the product",
+    "forbidden": "Only administrators can add products"
   }
 }

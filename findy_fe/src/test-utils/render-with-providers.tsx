@@ -3,37 +3,43 @@ import { Suspense } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render } from '@testing-library/react';
 import { NuqsTestingAdapter } from 'nuqs/adapters/testing';
+import { createMemoryRouter, RouterProvider } from 'react-router';
 
 import { I18nProvider } from '@/i18n';
-import { getLocaleResources } from '@/i18n/resources';
 
 import type { RenderResult } from '@testing-library/react';
-import type { ReactElement, ReactNode } from 'react';
+import type { ReactElement } from 'react';
 
 import type { TLocale } from '@/i18n';
 
 interface IRenderOptions {
   locale?: TLocale;
   searchParams?: string;
+  /** Location the in-memory router starts at. */
+  route?: string;
 }
 
+/** `ui` is mounted on every path; navigation is observed through `router.state.location`. */
 export const renderWithProviders = (
   ui: ReactElement,
-  { locale = 'en', searchParams = '' }: IRenderOptions = {},
-): RenderResult & { queryClient: QueryClient } => {
+  { locale = 'en', searchParams = '', route = '/' }: IRenderOptions = {},
+) => {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
+  const router = createMemoryRouter([{ path: '*', element: ui }], { initialEntries: [route] });
 
-  const Wrapper = ({ children }: { children: ReactNode }) => (
+  const result: RenderResult = render(
     <QueryClientProvider client={queryClient}>
-      <I18nProvider locale={locale} resources={getLocaleResources(locale)}>
+      <I18nProvider locale={locale}>
         <NuqsTestingAdapter searchParams={searchParams}>
-          <Suspense fallback={<p>loading</p>}>{children}</Suspense>
+          <Suspense fallback={<p>loading</p>}>
+            <RouterProvider router={router} />
+          </Suspense>
         </NuqsTestingAdapter>
       </I18nProvider>
-    </QueryClientProvider>
+    </QueryClientProvider>,
   );
 
-  return Object.assign(render(ui, { wrapper: Wrapper }), { queryClient });
+  return Object.assign(result, { queryClient, router });
 };

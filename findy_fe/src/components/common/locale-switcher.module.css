@@ -1,0 +1,8 @@
+.group {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.option {
+  text-transform: uppercase;
+}

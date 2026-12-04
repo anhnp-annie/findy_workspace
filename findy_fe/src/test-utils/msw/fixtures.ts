@@ -14,7 +14,5 @@ export const productFixture: IProduct = {
 
 export const productPageFixture: IPaginatedResponse<IProduct> = {
   items: [productFixture, { ...productFixture, id: 'p-2', name: 'Sample product 2' }],
-  page: 1,
-  pageSize: 5,
-  total: 2,
+  meta: { page: 1, limit: 5, total: 2, totalPages: 1 },
 };

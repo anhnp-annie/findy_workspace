@@ -1,10 +1,10 @@
-'use client';
-
 import { useTranslation } from 'react-i18next';
 
 import { Input } from '@/components/ui';
 
+import { PRODUCT_TEXT_MAX_LENGTH } from '../api';
 import { useProductFilter } from '../hooks';
+import styles from './product-search.module.css';
 
 export const ProductSearch = () => {
   const { t } = useTranslation(['product']);
@@ -13,7 +13,8 @@ export const ProductSearch = () => {
   return (
     <Input
       aria-label={t('list.search')}
-      className="w-full md:w-72"
+      className={styles.search}
+      maxLength={PRODUCT_TEXT_MAX_LENGTH}
       placeholder={t('list.search')}
       type="search"
       value={q}

@@ -1,6 +1,6 @@
 export enum EProductStatus {
-  Active = 'active',
-  Draft = 'draft',
+  Active = 'ACTIVE',
+  Draft = 'DRAFT',
 }
 
 export interface IProduct {
@@ -18,9 +18,12 @@ export interface IProductFilter {
 
 export interface IPaginatedResponse<TItem> {
   items: TItem[];
-  page: number;
-  pageSize: number;
-  total: number;
+  meta: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
 }
 
 export type TProductViewMode = 'grid' | 'list';

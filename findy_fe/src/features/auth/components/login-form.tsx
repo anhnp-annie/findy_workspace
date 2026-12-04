@@ -1,9 +1,7 @@
-'use client';
-
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useSearchParams } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
+import { useSearchParams } from 'react-router';
 
 import { Button, Field, FieldError, FieldGroup, FieldLabel, Input } from '@/components/ui';
 import { isApiError } from '@/lib';
@@ -18,10 +16,10 @@ import type { TAuthError } from '../types';
 const getAuthError = (error: unknown): TAuthError =>
   isApiError(error, 401) ? 'auth.invalidCredentials' : 'auth.invalidInput';
 
-/** Reads ?next= via useSearchParams: render inside <Suspense>. */
+/** After login, returns to ?next= when present. */
 export const LoginForm = () => {
   const { t } = useTranslation('common');
-  const searchParams = useSearchParams();
+  const [searchParams] = useSearchParams();
   const redirectTo = searchParams.get('next') ?? AFTER_LOGIN_PATH;
   const { mutate, isPending, error } = useLoginMutation(redirectTo);
   const {

@@ -4,7 +4,7 @@
 #   POSTGRES_PASSWORD=<letters and digits only>
 #   JWT_ACCESS_SECRET=<>= 32 chars>     JWT_REFRESH_SECRET=<>= 32 chars, different>
 #   MAIL_HOST=<smtp host>  MAIL_USER / MAIL_PASS / MAIL_PORT (587) / MAIL_SECURE / MAIL_FROM
-#   NEXT_PUBLIC_APP_URL=https://<domain>     optional: IMAGE_TAG (default latest), LOG_LEVEL
+#   optional: IMAGE_TAG (default latest), LOG_LEVEL
 #   docker compose -f docker-compose.prod.yml pull && docker compose -f docker-compose.prod.yml up -d
 # No Mailpit here: production sends real mail through the SMTP set in .env.
 services:
@@ -61,7 +61,6 @@ services:
     restart: always
     environment:
       API_URL: http://be:4000/api/v1
-      NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-http://localhost:3000}
       LOG_LEVEL: ${LOG_LEVEL:-info}
     depends_on:
       - be

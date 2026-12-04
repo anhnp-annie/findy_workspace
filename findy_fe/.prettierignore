@@ -1,6 +1,4 @@
-.next
-out
-build
+dist
 coverage
 node_modules
 .claude

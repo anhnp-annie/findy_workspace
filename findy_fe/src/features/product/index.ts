@@ -1,4 +1,3 @@
-/** Client-safe exports only. Server-only code is imported from `@/features/product/server`. */
 export * from './api';
 export * from './components';
 export * from './hooks';

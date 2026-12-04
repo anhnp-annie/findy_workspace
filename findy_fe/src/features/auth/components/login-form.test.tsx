@@ -6,13 +6,6 @@ import { renderWithProviders, server } from '@/test-utils';
 
 import { LoginForm } from './login-form';
 
-const mockReplace = jest.fn();
-const mockRefresh = jest.fn();
-jest.mock('next/navigation', () => ({
-  useRouter: () => ({ replace: mockReplace, refresh: mockRefresh }),
-  useSearchParams: () => new URLSearchParams('next=/products/new'),
-}));
-
 const user = { id: 'demo-user', name: 'Demo User', email: 'demo@example.com', roles: ['user'] };
 
 const fillAndSubmit = async (email: string, password: string): Promise<void> => {
@@ -22,8 +15,6 @@ const fillAndSubmit = async (email: string, password: string): Promise<void> => 
 };
 
 describe('LoginForm', () => {
-  beforeEach(() => jest.clearAllMocks());
-
   it('validates on the client before calling the backend', async () => {
     renderWithProviders(<LoginForm />);
     await fillAndSubmit('not-an-email', 'short');
@@ -38,9 +29,9 @@ describe('LoginForm', () => {
         return HttpResponse.json({ user });
       }),
     );
-    renderWithProviders(<LoginForm />);
+    const { router } = renderWithProviders(<LoginForm />, { route: '/login?next=/products/new' });
     await fillAndSubmit('demo@example.com', 'password123');
-    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/products/new'));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/products/new'));
     expect(receivedBody).toEqual({ email: 'demo@example.com', password: 'password123' });
   });
 

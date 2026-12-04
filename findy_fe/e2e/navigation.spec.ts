@@ -31,8 +31,7 @@ test.describe('i18n without locale in the URL', () => {
   });
 
   test('renders the localized not-found page for unknown URLs', async ({ page }) => {
-    const response = await page.goto('/this-page-does-not-exist');
-    expect(response?.status()).toBe(404);
+    await page.goto('/this-page-does-not-exist');
     await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
   });
 });

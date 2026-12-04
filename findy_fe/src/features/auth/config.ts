@@ -1,7 +1,7 @@
 /**
  * Auth contract. The backend speaks `Authorization: Bearer` and returns tokens in the JSON body.
- * This app keeps the tokens in its own httpOnly cookies (set by the Next server, never readable
- * by client JS) and attaches them as a Bearer header when it calls the backend.
+ * This app's server (`server/`) keeps the tokens in httpOnly cookies (never readable by client JS)
+ * and attaches them as a Bearer header when it calls the backend.
  */
 export const ACCESS_TOKEN_COOKIE = 'access_token';
 export const REFRESH_TOKEN_COOKIE = 'refresh_token';
@@ -18,7 +18,7 @@ export const AUTH_ENDPOINTS = {
   me: '/auth/me',
 } as const;
 
-/** Same-origin Route Handlers the browser calls for the session lifecycle. */
+/** Same-origin endpoints of this app's server the browser calls for the session lifecycle. */
 export const BFF_AUTH_ENDPOINTS = {
   login: '/api/auth/login',
   refresh: '/api/auth/refresh',
@@ -30,12 +30,6 @@ export const BACKEND_PROXY_PATH = '/api/backend';
 
 export const LOGIN_PATH = '/login';
 export const AFTER_LOGIN_PATH = '/products';
-export const PROTECTED_PATHS = ['/products/new'] as const;
-
-export const isProtectedPath = (path: string): boolean =>
-  PROTECTED_PATHS.some(
-    (protectedPath) => path === protectedPath || path.startsWith(`${protectedPath}/`),
-  );
 
 /** Only same-origin relative paths are allowed as a post-login target (prevents open redirects). */
 export const getSafeRedirectPath = (value: unknown, fallback: string): string => {

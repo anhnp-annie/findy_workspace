@@ -67,7 +67,6 @@ services:
       - '3000:3000'
     environment:
       API_URL: http://be:4000/api/v1
-      NEXT_PUBLIC_APP_URL: http://localhost:3000
 
 volumes:
   pgdata:

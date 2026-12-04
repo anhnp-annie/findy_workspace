@@ -1,34 +1,43 @@
-'use client';
-
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useRouter } from 'next/navigation';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from 'react-router';
 
 import { login, logout } from './api';
 import { getSafeRedirectPath, LOGIN_PATH } from './config';
+import { authKeys, sessionOptions } from './queries';
 
-/** After the cookies change, refresh Server Components (header, guards) and drop cached data. */
+import type { QueryClient } from '@tanstack/react-query';
+
+import type { IAuthUser } from './types';
+
+export const useSessionQuery = () => useQuery(sessionOptions);
+
+/** Publishes the new session to mounted observers and drops everything the old one had cached. */
+const setSession = (queryClient: QueryClient, user: IAuthUser | null): void => {
+  queryClient.setQueryData(authKeys.session, user);
+  queryClient.removeQueries({ predicate: ({ queryKey }) => queryKey[0] !== authKeys.session[0] });
+};
+
 export const useLoginMutation = (redirectTo: string) => {
-  const router = useRouter();
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: login,
-    onSuccess: () => {
-      queryClient.clear();
-      router.replace(getSafeRedirectPath(redirectTo, '/'));
-      router.refresh();
+    onSuccess: ({ user }) => {
+      setSession(queryClient, user);
+      void navigate(getSafeRedirectPath(redirectTo, '/'), { replace: true });
     },
   });
 };
 
 export const useLogoutMutation = () => {
-  const router = useRouter();
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: logout,
-    onSettled: () => {
-      queryClient.clear();
-      router.replace(LOGIN_PATH);
-      router.refresh();
+    onSettled: async () => {
+      // Leave first, so a protected page doesn't add itself as ?next= when the user disappears.
+      await navigate(LOGIN_PATH, { replace: true, flushSync: true });
+      setSession(queryClient, null);
     },
   });
 };

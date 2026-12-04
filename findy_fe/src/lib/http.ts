@@ -24,19 +24,24 @@ const parseBody = async (response: Response): Promise<unknown> => {
   }
 };
 
-/** The backend wraps every success in `{ success: true, data }`. */
-const isEnvelope = (body: unknown): body is { success: true; data: unknown } =>
+/** The backend wraps every success in `{ success: true, data, meta? }` (`meta` = paginated list). */
+const isEnvelope = (body: unknown): body is { success: true; data: unknown; meta?: unknown } =>
   typeof body === 'object' &&
   body !== null &&
   'success' in body &&
   body.success === true &&
   'data' in body;
 
+const unwrap = (body: unknown): unknown => {
+  if (!isEnvelope(body)) return body;
+  return body.meta === undefined ? body.data : { items: body.data, meta: body.meta };
+};
+
 /** Parses a backend response (unwrapping its envelope) or throws ApiError with status and body. */
 export const readResponse = async <TResponse>(response: Response): Promise<TResponse> => {
   const body = await parseBody(response);
   if (!response.ok) throw new ApiError(response.status, response.statusText, body);
-  return (isEnvelope(body) ? body.data : body) as TResponse;
+  return unwrap(body) as TResponse;
 };
 
 export const withJsonHeaders = (init?: RequestInit): Headers => {

@@ -7,21 +7,24 @@ test.describe('products', () => {
 
   test('searches and paginates through the URL', async ({ page }) => {
     await page.goto('/products');
-    await expect(page.getByText('Page 1 of 3')).toBeVisible();
+    // Needs the seeded sample products (SEED_SAMPLE_PRODUCTS=true); other specs add more rows.
+    await expect(page.getByText(/Page 1 of \d+/)).toBeVisible();
 
     await page.getByRole('button', { name: 'Next' }).click();
     await expect(page).toHaveURL(/page=2/);
-    await expect(page.getByText('Page 2 of 3')).toBeVisible();
+    await expect(page.getByText(/Page 2 of \d+/)).toBeVisible();
 
-    await page.getByRole('searchbox', { name: 'Search products' }).fill('product 12');
-    await expect(page).toHaveURL(/q=product\+12|q=product%2012/);
+    await page.getByRole('searchbox', { name: 'Search products' }).fill('Sample product 12');
+    await expect(page).toHaveURL(/q=Sample(\+|%20)product(\+|%20)12/);
     await expect(page.getByRole('link', { name: 'Sample product 12' })).toBeVisible();
     await expect(page.getByText('Page 1 of 1')).toBeVisible();
   });
 
   test('restores filters from a shared URL', async ({ page }) => {
-    await page.goto('/products?q=product+1&page=1');
-    await expect(page.getByRole('searchbox', { name: 'Search products' })).toHaveValue('product 1');
+    await page.goto('/products?q=Sample+product+1&page=1');
+    await expect(page.getByRole('searchbox', { name: 'Search products' })).toHaveValue(
+      'Sample product 1',
+    );
     await expect(page.getByRole('link', { name: 'Sample product 10' })).toBeVisible();
   });
 
@@ -44,10 +47,10 @@ test.describe('products', () => {
 
     await page.getByLabel('Product name').fill(name);
     await page.getByLabel('Price').fill('42');
-    await page.getByLabel('Status').selectOption('active');
+    await page.getByLabel('Status').selectOption('ACTIVE');
     await page.getByRole('button', { name: 'Save' }).click();
 
-    await expect(page).toHaveURL(/\/products\/[\w-]+$/);
+    await expect(page).toHaveURL(/\/products\/[0-9a-f-]{36}$/);
     await expect(page.getByRole('heading', { name })).toBeVisible();
 
     await page.getByRole('link', { name: 'Back to list' }).click();

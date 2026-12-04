@@ -1,9 +1,7 @@
-import { createLoader, parseAsInteger, parseAsString } from 'nuqs/server';
+import { parseAsInteger, parseAsString } from 'nuqs';
 
-/** Shared by the Server Component (loader) and Client Components (useQueryStates). */
+/** URL state of the product list. */
 export const productSearchParams = {
   page: parseAsInteger.withDefault(1),
   q: parseAsString.withDefault(''),
 };
-
-export const loadProductSearchParams = createLoader(productSearchParams);

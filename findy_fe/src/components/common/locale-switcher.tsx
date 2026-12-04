@@ -1,19 +1,19 @@
-'use client';
-
 import { Button } from '@/components/ui';
 import { LOCALES, useLocale } from '@/i18n';
 
-/** Switches language in place (no URL change); LocaleSync persists it and refreshes the server UI. */
+import styles from './locale-switcher.module.css';
+
+/** Switches language in place (no URL change); the detector persists it and LocaleSync updates <html lang>. */
 export const LocaleSwitcher = () => {
   const { locale, changeLocale, isChanging } = useLocale();
 
   return (
-    <div aria-label="Language" className="flex gap-1" role="group">
+    <div aria-label="Language" className={styles.group} role="group">
       {LOCALES.map((option) => (
         <Button
           key={option}
           aria-pressed={option === locale}
-          className="uppercase"
+          className={styles.option}
           disabled={isChanging}
           onClick={() => changeLocale(option)}
           size="sm"

@@ -1,28 +1,24 @@
-'use client';
+import { useState } from 'react';
 
 import { QueryClientProvider } from '@tanstack/react-query';
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
-import { NuqsAdapter } from 'nuqs/adapters/next/app';
 
-import { I18nProvider, LocaleSync } from '@/i18n';
-import { getQueryClient } from '@/lib';
+import { detectLocale, I18nProvider, LocaleSync } from '@/i18n';
+import { makeQueryClient } from '@/lib';
 
 import type { ReactNode } from 'react';
 
-import type { TLocale, TLocaleResources } from '@/i18n';
+export const AppProviders = ({ children }: { children: ReactNode }) => {
+  const [queryClient] = useState(makeQueryClient);
+  const [locale] = useState(detectLocale);
 
-interface IAppProvidersProps {
-  locale: TLocale;
-  resources: TLocaleResources;
-  children: ReactNode;
-}
-
-export const AppProviders = ({ locale, resources, children }: IAppProvidersProps) => (
-  <QueryClientProvider client={getQueryClient()}>
-    <I18nProvider locale={locale} resources={resources}>
-      <LocaleSync />
-      <NuqsAdapter>{children}</NuqsAdapter>
-    </I18nProvider>
-    {process.env.NODE_ENV === 'development' && <ReactQueryDevtools initialIsOpen={false} />}
-  </QueryClientProvider>
-);
+  return (
+    <QueryClientProvider client={queryClient}>
+      <I18nProvider locale={locale}>
+        <LocaleSync />
+        {children}
+      </I18nProvider>
+      {import.meta.env.DEV ? <ReactQueryDevtools initialIsOpen={false} /> : null}
+    </QueryClientProvider>
+  );
+};

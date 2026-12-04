@@ -1,11 +1,12 @@
 import { act } from '@testing-library/react';
+import { afterEach, vi } from 'vitest';
 
 import type { create as TCreate, createStore as TCreateStore, StateCreator } from 'zustand';
 
 // Official Zustand testing pattern: every store created in a test is reset after each test.
 export * from 'zustand';
 
-const { create: actualCreate, createStore: actualCreateStore } = jest.requireActual<{
+const { create: actualCreate, createStore: actualCreateStore } = await vi.importActual<{
   create: typeof TCreate;
   createStore: typeof TCreateStore;
 }>('zustand');

@@ -1,7 +1,7 @@
-import { getSafeRedirectPath, isProtectedPath } from './config';
+import { getSafeRedirectPath } from './config';
 
 describe('getSafeRedirectPath', () => {
-  it.each(['/en/products/new', '/vi/products?q=1'])('keeps the relative path %s', (path) => {
+  it.each(['/products/new', '/products?q=1'])('keeps the relative path %s', (path) => {
     expect(getSafeRedirectPath(path, '/fallback')).toBe(path);
   });
 
@@ -11,17 +11,4 @@ describe('getSafeRedirectPath', () => {
       expect(getSafeRedirectPath(value, '/fallback')).toBe('/fallback');
     },
   );
-});
-
-describe('isProtectedPath', () => {
-  it('protects the configured path and its children', () => {
-    expect([isProtectedPath('/products/new'), isProtectedPath('/products/new/x')]).toEqual([
-      true,
-      true,
-    ]);
-  });
-
-  it('leaves public paths open', () => {
-    expect([isProtectedPath('/products'), isProtectedPath('/login')]).toEqual([false, false]);
-  });
 });
